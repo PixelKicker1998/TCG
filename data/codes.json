@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "id": "codes-5bd1c418",
+    "rewards": [
+      {
+        "type": "currency",
+        "quantity": 1000
+      }
+    ],
+    "enabled": true,
+    "start": "2026-12-11T18:15:00.000Z",
+    "end": "2027-01-15T18:15:00.000Z",
+    "codeHash": "d67aabfe52b3de599e0fd699389354227f766576f0b797f699d97c6d52c668a4"
+  }
+]

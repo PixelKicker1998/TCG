@@ -1,9 +1,20 @@
 {
   "name": "Gold",
   "symbol": "✦",
-  "dailyEnabled": false,
+  "dailyEnabled": true,
   "start": [],
-  "daily": [],
-  "streak": [],
-  "interval": 7
+  "daily": [
+    {
+      "type": "currency",
+      "quantity": 200
+    }
+  ],
+  "streak": [
+    {
+      "type": "currency",
+      "quantity": 100
+    }
+  ],
+  "interval": 7,
+  "artwork": ""
 }

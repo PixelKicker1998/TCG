@@ -58,5 +58,29 @@
     "start": "",
     "end": "",
     "event": ""
+  },
+  {
+    "id": "boosters-80aec0a6",
+    "name": "Könige von Dentara ",
+    "special": false,
+    "price": 1000,
+    "size": 1,
+    "bonus": 0,
+    "editions": [],
+    "tags": [],
+    "include": [
+      "cards-8a4fc203-a",
+      "cards-8dceab88-f"
+    ],
+    "exclude": [],
+    "guaranteed": [],
+    "duplicates": true,
+    "enabled": true,
+    "description": "Enthält einen der Könige von Dentara ",
+    "artwork": "assets/1d8984c60e94a07490cf3abc998763cc.dta",
+    "protection": false,
+    "start": "2026-12-28T00:00:00.000Z",
+    "end": "2026-12-30T23:00:00.000Z",
+    "event": ""
   }
 ]

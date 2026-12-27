@@ -1,0 +1,18 @@
+{
+  "title": "Dentara",
+  "hiddenTags": true,
+  "showRarity": false,
+  "showStage": false,
+  "peer": {
+    "namespace": "dentara-tcg-v1",
+    "host": "0.peerjs.com",
+    "port": 443,
+    "path": "/",
+    "secure": true,
+    "iceServers": [
+      {
+        "urls": "stun:stun.l.google.com:19302"
+      }
+    ]
+  }
+}

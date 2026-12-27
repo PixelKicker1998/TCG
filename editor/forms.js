@@ -1,3 +1,5 @@
+import { cardPicker } from './card-picker.js'
+import { formats } from './artwork.js'
 import { tiers, tier } from './shared/tiers.js'
 import { icon, options, esc as h, btn as B, field, opt } from './shared/ui.js'
 import { uid, range } from './shared/rules.js'
@@ -26,7 +28,7 @@ const fields = {
     'id name description artwork special price size bonus editions tags include exclude guaranteed duplicates protection start end event enabled',
   events:
     'id name description type artwork start end rewards booster discount multiplier metric filter target calendar enabled',
-  codes: 'id codeHash start end rewards enabled',
+  codes: 'rewards start end enabled id',
   achievements: 'id name metric target filter rewards enabled',
   economy: 'name symbol artwork start dailyEnabled daily interval streak',
   config: 'title hiddenTags peer',
@@ -274,7 +276,6 @@ export function line(d, key, r = {}, code = false, src) {
     '<input aria-label="' + key + '" data-part="' + key + '" type="' + type + '" value="' + h(v) + '">'
   const buttons = (k, rows, value) =>
     `<div data-choices="${k}" class="picker">${input(k, value ?? rows[0]?.id, 'hidden')}${rows.map((x) => B('part:' + k + ':' + x.id, (x.artwork && src ? '<img alt="" src="' + src(x.artwork) + '">' : '') + h(x.name), x.icon || '', 'choice', 'aria-pressed="' + (x.id === (value ?? rows[0]?.id)) + '" style="--accent:' + h(x.color || '#ffda93') + '"')).join('') || '<small>Keine passenden Einträge</small>'}</div>`
-  const cards = d.cards.filter((c) => code || c.minimum !== 'holographic')
   const types = [
     { id: 'currency', name: d.economy.name, icon: 'Coins' },
     { id: 'booster', name: 'Booster', icon: 'Package' },
@@ -282,9 +283,11 @@ export function line(d, key, r = {}, code = false, src) {
   ]
   const rewards = () =>
     buttons('type', types, r.type) +
+    '<label class="rewardCount">Menge' +
     input('quantity', r.quantity ?? 1, 'number') +
+    '</label>' +
     buttons('boosterId', d.boosters, r.boosterId) +
-    buttons('cardId', cards, r.cardId) +
+    cardPicker('cardId', r.cardId ? [r.cardId] : [], code) +
     buttons('variantId', code ? tiers : tiers.slice(0, -1), r.variantId)
   return (
     '<div class="parts">' +
@@ -302,7 +305,26 @@ export function form(k, x, d, media, fresh = false, src) {
         v = x[key],
         attr = 'name="' + key + '"'
       let html = ''
-      if (key === 'codeHash' && fresh) return ''
+      if (k === 'codes' && key === 'id')
+        return (
+          '<details><summary>Technische Angaben</summary><div class="stack">' +
+          field(
+            title,
+            '<input name="id" value="' +
+              h(x.id) +
+              '" ' +
+              (fresh ? '' : 'readonly') +
+              '>' +
+              hint(key, k),
+          ) +
+          (fresh
+            ? ''
+            : field(
+                labels.codeHash,
+                '<input readonly value="' + h(x.codeHash) + '">' + hint('codeHash', k),
+              )) +
+          '</div></details>'
+        )
       if (flags.includes(key))
         return (
           '<label><input ' +
@@ -318,12 +340,24 @@ export function form(k, x, d, media, fresh = false, src) {
         return (
           '<div class="stack imagefield">' +
           hint(key, k) +
+          (key === 'artwork' && formats[k]
+            ? `<small class="gold">${formats[k].ratio} · ${formats[k].width} × ${formats[k].height} px · ${formats[k].folder}/</small><small>${formats[k].safe}</small>`
+            : '') +
           field(title, '<select ' + attr + '>' + options(media, v, 'Kein Bild') + '</select>') +
           field(
             'Bild importieren',
             '<input type="file" data-upload="' + key + '" accept="image/png,image/jpeg,image/webp">',
           ) +
           '</div>'
+        )
+      if (multi[key] === 'cards')
+        return (
+          '<details class="cardSection"><summary>' +
+          title +
+          '<small class="pickCount"></small></summary>' +
+          hint(key, k) +
+          cardPicker(key, v) +
+          '</details>'
         )
       if (multi[key])
         return (
@@ -470,6 +504,7 @@ export function read(k, x, root) {
           e.type === 'number' ? Number(e.value) : e.value,
         ]),
       )
+      if (r.type === 'card' && !r.cardId) throw Error('Bitte eine Karte für die Belohnung auswählen.')
       if (r.type !== 'booster') delete r.boosterId
       if (r.type && r.type !== 'card') {
         delete r.cardId
@@ -489,7 +524,9 @@ export function lineVisibility(root, d, src) {
       picker.hidden = key !== 'type' && el.value !== (key === 'boosterId' ? 'booster' : 'card')
     }
     if (el.value !== 'card') continue
+    const tierOptions = row.querySelector('[data-choices=variantId]')
     const card = d.cards.find((c) => c.id === row.querySelector('[data-part=cardId]').value)
+    tierOptions.hidden = !card
     const ids = card ? range(card).map((t) => t.id) : []
     const value = row.querySelector('[data-part=variantId]')
     if (!ids.includes(value.value)) value.value = ids[0] || ''

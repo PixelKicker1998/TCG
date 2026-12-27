@@ -62,7 +62,7 @@ export function crop(src, max, save) {
     '<div class="stack"><h2>Bildausschnitt</h2><img id="crop" alt="Vorschau">' +
       field(
         'Format',
-        '<select id="ratio"><option value="0.705">Karte</option><option value="1">Quadrat</option><option value="3">Banner</option><option value="0">Originalformat</option></select>',
+        '<select id="ratio"><option value="0.705">Karte · 141:200</option><option value="0.59">Booster · 59:100</option><option value="1">Quadrat</option><option value="3">Eventbanner · 3:1</option><option value="0">Originalformat</option></select>',
       ) +
       ['Zoom', 'Horizontal', 'Vertikal']
         .map((k, i) =>

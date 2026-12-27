@@ -1,3 +1,5 @@
+import { cardPicker, connectPickers } from './card-picker.js'
+import { formats, artPrompt, projectPrompt } from './artwork.js'
 import { opening } from './shared/opening.js'
 import { installSfx, sound } from './shared/sound.js'
 import { decodeImage, encodeImage } from './shared/images.js'
@@ -98,7 +100,9 @@ function galleries() {
 const control = (key) =>
   B('nav:' + key, sections[key][0], sections[key][1], 'plain ' + (key === section ? 'active' : ''))
 
-const label = (k, x) => (k === 'codes' ? state.plain[x.id] || x.id : x.name)
+const codeName = (x) => state.codeNames?.[x.codeHash] || ''
+const label = (k, x) => (k === 'codes' ? codeName(x) || state.plain[x.id] || x.id : x.name)
+const bindCards = (root) => connectPickers(root, d, src, (row) => lineVisibility(row, d, src))
 const enabled = (x) =>
   x.archived || x.status === 'archived'
     ? 'Archiviert'
@@ -147,7 +151,8 @@ function render() {
           section
         ]()) +
     '</main>'
-  if (list)
+  if (section === 'cards') bindCards($('#content'))
+  else if (list)
     $('#search').oninput = (e) => {
       const query = e.target.value.toLowerCase()
       document
@@ -155,6 +160,8 @@ function render() {
         .forEach((x) => (x.hidden = !x.dataset.search.toLowerCase().includes(query)))
     }
   if (section === 'media') {
+    $('#subject').oninput = renderPrompt
+    renderPrompt()
     const box = $('#drop')
     box.ondragover = (e) => e.preventDefault()
     box.ondrop = (e) => {
@@ -184,6 +191,7 @@ function render() {
         }),
     )
   if (section === 'config' || section === 'economy') {
+    bindCards($('#form'))
     lineVisibility($('#form'), d, src)
     galleries()
     $('#form').oninput = () => lineVisibility($('#form'), d, src)
@@ -284,7 +292,13 @@ function dashboard() {
 function catalogList() {
   const k = section
   return (
-    '<div class="row toolbar"><input type="search" id="search" placeholder="Name oder ID suchen" aria-label="Suche">' +
+    (k === 'cards' ? cardPicker('catalog') : '') +
+    '<div class="row toolbar">' +
+    (k === 'cards'
+      ? ''
+      : '<input type="search" id="search" placeholder="' +
+        (k === 'codes' ? 'Name, Code oder ID suchen' : 'Name oder ID suchen') +
+        '" aria-label="Suche">') +
     (k === 'cards'
       ? B('bulk', 'Auswahl bearbeiten (<span id="amount">' + selected.size + '</span>)', 'Pencil')
       : '') +
@@ -295,8 +309,10 @@ function catalogList() {
       .map((x) => {
         const title = label(k, x)
         return (
-          '<article data-search="' +
-          h(title + ' ' + x.id) +
+          '<article data-card="' +
+          h(x.id) +
+          '" data-search="' +
+          h(title + ' ' + x.id + (k === 'codes' ? ' ' + (state.plain[x.id] || '') : '')) +
           '"><div class="group">' +
           (k === 'cards'
             ? '<input type="checkbox" aria-label="' +
@@ -310,6 +326,9 @@ function catalogList() {
           (x.artwork ? '<img src="' + src(x.artwork) + '" alt="">' : '') +
           '<div class="stack">' +
           B('edit:' + k + ':' + x.id, h(title), '', 'plain') +
+          (k === 'codes' && codeName(x) && state.plain[x.id]
+            ? '<code class="couponText">' + h(state.plain[x.id]) + '</code>'
+            : '') +
           '<small>' +
           h(x.id) +
           ' · ' +
@@ -333,6 +352,7 @@ function catalogList() {
             ? B('copy:' + x.id, '', 'Copy', '', 'aria-label="Code kopieren"')
             : '') +
           B('edit:' + k + ':' + x.id, 'Bearbeiten', 'Pencil') +
+          (k === 'codes' ? B('deleteCode:' + x.id, 'Löschen', 'Trash2', 'danger') : '') +
           '</div></article>'
         )
       })
@@ -380,16 +400,28 @@ function editor(k, id, duplicate = false, seed = {}) {
   const generating = k === 'codes' && fresh
   const html =
     '<div class="stack" id="form">' +
-    (generating
+    (k === 'codes'
       ? field(
+          'Anzeigename im Studio',
+          '<input id="codeName" maxlength="120" placeholder="z. B. Winterfest" value="' +
+            h(codeName(x)) +
+            '"><small class="hint">Optional. Nur im Studio und in privaten Sicherungen sichtbar. Serien werden nummeriert.</small>',
+        )
+      : '') +
+    (generating
+      ? '<div class="cols">' +
+        field(
           'Manueller Code · leer für Zufall',
           '<input id="manual" maxlength="6" placeholder="ABCDEF">',
         ) +
         field(
           'Anzahl zufälliger Codes',
           '<input type="number" id="amountCodes" min="1" max="1000" value="1">',
-        )
-      : '') +
+        ) +
+        '</div>'
+      : k === 'codes' && state.plain[id]
+        ? '<code class="couponText">' + h(state.plain[id]) + '</code>'
+        : '') +
     form(k, x, d, media(), fresh, src) +
     '</div>'
   show(
@@ -407,9 +439,14 @@ function editor(k, id, duplicate = false, seed = {}) {
       B('save', generating ? 'Codes erzeugen' : 'Lokal speichern', 'Save', 'primary') +
       B('close', 'Abbrechen') +
       '</div></div>',
-    k === 'cards' ? 'wide' : '',
+    k === 'cards'
+      ? 'wide'
+      : ['codes', 'boosters', 'editions', 'events', 'achievements'].includes(k)
+        ? 'withPicker'
+        : '',
   )
   const root = $('#form')
+  bindCards(root)
   root.oninput = (e) => {
     if (['minimum', 'maximum'].includes(e.target.name)) {
       const min = root.querySelector('[name=minimum]:checked'),
@@ -476,7 +513,9 @@ async function submit() {
   const { k, x, fresh } = edit,
     obj = read(k, x, $('#form')),
     next = structuredClone(d),
-    plain = { ...state.plain }
+    plain = { ...state.plain },
+    codeNames = { ...state.codeNames },
+    name = k === 'codes' ? $('#codeName').value.trim() : ''
   if (k === 'bulk') {
     for (const id of selected) {
       let c = item(next.cards, id)
@@ -506,8 +545,14 @@ async function submit() {
       let id = i ? obj.id + '-' + i : obj.id
       next.codes.push({ ...obj, id, codeHash })
       plain[id] = text
+      if (name) codeNames[codeHash] = n > 1 ? name.slice(0, 113) + ' · ' + (i + 1) : name
+      else delete codeNames[codeHash]
     }
   } else {
+    if (k === 'codes') {
+      if (name) codeNames[obj.codeHash] = name
+      else delete codeNames[obj.codeHash]
+    }
     if (k === 'cards') assign(next, obj, obj.packs, false)
     if (fresh) next[k].push(obj)
     else next[k][next[k].findIndex((y) => y.id === obj.id)] = obj
@@ -515,11 +560,34 @@ async function submit() {
   validate(next)
   state.data = next
   state.plain = plain
+  state.codeNames = codeNames
   selected.clear()
   await save()
 }
+let artKind = 'cards'
+function renderPrompt() {
+  const f = formats[artKind]
+  $('#subject').placeholder = f.example
+  $('#artPrompt').value = artPrompt(artKind, $('#subject').value)
+  $('#artFormat').innerHTML =
+    `<div class="artOutline ${artKind === 'cards' ? 'portrait' : artKind}" style="aspect-ratio:${f.width}/${f.height}"><i></i></div><div><b>${f.ratio} · ${f.width} × ${f.height} px</b><p>${f.safe}</p><small>Projektordner · ${f.folder}/</small></div>`
+  for (const el of document.querySelectorAll('[data-act^="format:"]'))
+    el.setAttribute('aria-pressed', String(el.dataset.act === 'format:' + artKind))
+}
 function library() {
   return (
+    '<section class="panel stack"><div class="spread"><h2>Bildvorlagen</h2><div class="row artTypes">' +
+    Object.entries(formats)
+      .map(([k, f]) => B('format:' + k, f.title, f.icon))
+      .join('') +
+    '</div></div><div id="artFormat" class="group"></div>' +
+    field('Dein Motiv', '<textarea id="subject" rows="2"></textarea>') +
+    '<details><summary>Bildprompt ansehen</summary><textarea readonly id="artPrompt" rows="10"></textarea></details>' +
+    '<div class="row">' +
+    B('artCopy:project', 'Für Codex kopieren', 'Copy', 'primary') +
+    B('artCopy:prompt', 'Nur Bildprompt kopieren', 'Copy') +
+    '</div>' +
+    '<small>Füge den Codex-Auftrag im Dentara-Projekt ein. Er enthält den Speicherort. Für andere Bildgeneratoren kopiere nur den Bildprompt. Importiere das fertige Bild unten oder direkt am Eintrag.</small></section>' +
     '<div class="stack panel" id="drop"><h2>Bilder hier ablegen</h2>' +
     field(
       'Maximale Kantenlänge in Pixeln',
@@ -633,6 +701,14 @@ async function restore(e) {
       'Ungültige Studio-Sicherung',
     )
     validate(normalize(x.data))
+    const codeNames = {}
+    for (const c of x.data.codes) {
+      const name = x.codeNames?.[c.codeHash]
+      if (name !== undefined) {
+        check(typeof name === 'string' && name.length <= 120, 'Ungültiger Gutscheinname')
+        codeNames[c.codeHash] = name
+      }
+    }
     for (const [id, c] of Object.entries(x.plain)) {
       check(/^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(id) && /^[A-Z]{6}$/.test(c))
       const row = x.data.codes.find((x) => x.id === id)
@@ -648,7 +724,7 @@ async function restore(e) {
     }
     if (confirm('Lokalen Entwurf, Medien und Codeliste ersetzen?')) {
       base = null
-      state = { ...state, data: x.data, media: x.media, plain: x.plain }
+      state = { ...state, data: x.data, media: x.media, plain: x.plain, codeNames }
       await save()
     }
   } catch (e) {
@@ -750,12 +826,16 @@ async function review() {
     const changes = group.filter(
       (row) => JSON.stringify(row) !== JSON.stringify(remote[k].find((r) => r.id === row.id)),
     )
+    const removed = remote[k].filter((row) => !group.some((x) => x.id === row.id))
     summary +=
       '<details><summary>' +
       sections[k][0] +
       ' · ' +
       changes.length +
-      ' geändert oder neu</summary>' +
+      ' geändert oder neu' +
+      (removed.length ? ' · ' + removed.length + ' gelöscht' : '') +
+      '</summary>' +
+      removed.map((r) => '<p class="danger">Gelöscht · ' + h(r.name || r.id) + '</p>').join('') +
       changes.map((r) => h(r.name || r.id)).join('<br>') +
       '</details>'
   }
@@ -792,6 +872,26 @@ async function review() {
 }
 async function click(act, el) {
   const [a, k, id] = act.split(':')
+  if (a === 'format') {
+    artKind = k
+    return renderPrompt()
+  }
+  if (a === 'artCopy') {
+    const project = k === 'project'
+    const text = project
+      ? projectPrompt(artKind, $('#subject').value)
+      : artPrompt(artKind, $('#subject').value)
+    try {
+      await navigator.clipboard.writeText(text)
+      toast(project ? 'Auftrag mit Speicherort kopiert' : 'Bildprompt kopiert')
+    } catch {
+      $('#artPrompt').closest('details').open = true
+      $('#artPrompt').value = text
+      $('#artPrompt').select()
+      $('#artPrompt').onblur = renderPrompt
+    }
+    return
+  }
   if (a === 'keepToken') {
     check(token, 'Bitte zuerst einen Token eingeben.')
     const cfg = Object.fromEntries(Object.keys(cfgFields).map((k) => [k, $('#' + k).value.trim()]))
@@ -895,6 +995,7 @@ async function click(act, el) {
   if (a === 'add') {
     const node = $('[data-key="' + k + '"]')
     node.insertAdjacentHTML('beforeend', line(d, k, {}, edit?.k === 'codes' && modal.open, src))
+    bindCards(node)
     lineVisibility(node, d, src)
     return
   }
@@ -924,6 +1025,31 @@ async function click(act, el) {
       state.media[row.path] = row.data
       await save()
     })
+  if (a === 'deleteCode') {
+    const c = item(d.codes, k)
+    return show(
+      '<div class="stack"><h2>Gutschein löschen?</h2><b>' +
+        h(label('codes', c)) +
+        '</b><small>' +
+        h(state.plain[k] || k) +
+        '</small><p>Der Gutschein und sein lokaler Klartext werden aus dem Entwurf entfernt. Ein veröffentlichter Code bleibt gültig, bis du die Änderung veröffentlichst und die Spieler den neuen Katalog laden. Bereits eingelöste Belohnungen bleiben erhalten.</p><div class="row">' +
+        B('close', 'Abbrechen') +
+        B('confirmDeleteCode:' + k, 'Gutschein löschen', 'Trash2', 'danger') +
+        '</div></div>',
+    )
+  }
+  if (a === 'confirmDeleteCode') {
+    check(!busy, 'Speichervorgang läuft.')
+    const c = item(d.codes, k)
+    const next = { ...d, codes: d.codes.filter((x) => x.id !== k) }
+    validate(next)
+    const plain = { ...state.plain },
+      codeNames = { ...state.codeNames }
+    delete plain[k]
+    delete codeNames[c.codeHash]
+    state = { ...state, data: next, plain, codeNames }
+    return save('Gutschein lokal gelöscht')
+  }
   if (a === 'copy') {
     await navigator.clipboard.writeText(state.plain[k])
     return toast('Kopiert')
@@ -943,6 +1069,7 @@ async function click(act, el) {
       data: d,
       media: state.media,
       plain: state.plain,
+      codeNames: state.codeNames || {},
     })
   if (a === 'validate') {
     const w = validate(d)

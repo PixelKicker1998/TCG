@@ -480,3 +480,310 @@ input[type='color'] {
 [hidden] {
   display: none !important;
 }
+
+.artTypes [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: #b58d50;
+  background: #282736;
+}
+#artFormat {
+  gap: 20px;
+  min-height: 110px;
+}
+.artOutline {
+  height: 104px;
+  flex: none;
+  position: relative;
+  background: var(--sky) 77% center/cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #ffffff38;
+  overflow: hidden;
+}
+.artOutline.events {
+  height: auto;
+  width: min(30%, 216px);
+}
+.artOutline i {
+  position: absolute;
+  inset: 8% 8% 25%;
+  border: 1px dashed #ffe19a;
+  box-shadow: 0 0 0 200px #0304139c;
+}
+.artOutline.boosters i {
+  inset: 15% 6% 8%;
+}
+.artOutline.events i {
+  inset: 20%;
+}
+#subject {
+  min-height: 65px;
+}
+@media (max-width: 580px) {
+  .artTypes {
+    gap: 5px;
+  }
+  .artTypes button {
+    padding: 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .artTypes svg {
+    width: 16px;
+  }
+  #artFormat {
+    gap: 12px;
+  }
+  .artOutline.events {
+    width: 30%;
+  }
+}
+
+dialog.withPicker {
+  width: min(740px, 96vw);
+}
+.danger {
+  color: #ffb3af;
+}
+button.danger {
+  border-color: #78444c;
+  background: #301c2a;
+}
+.couponText {
+  font:
+    600 15px ui-monospace,
+    monospace;
+  letter-spacing: 0.13em;
+  color: var(--gold);
+}
+.cardSection {
+  padding: 14px;
+}
+.cardSection[open] summary {
+  margin-bottom: 7px;
+}
+.pickCount {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.cardFinder {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.cardSection .cardFinder {
+  margin-top: 14px;
+}
+.findTools,
+.findQuery,
+.findTabs,
+.facet,
+.currentCard {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.findTools {
+  flex-wrap: wrap;
+}
+.findQuery {
+  flex: 1 1 190px;
+  background: #090f1d;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 0 10px;
+}
+.findQuery:focus-within {
+  border-color: var(--gold);
+}
+.findQuery input {
+  flex: 1 1 0;
+  background: none;
+  min-height: 40px;
+  padding: 4px 0;
+  outline: none;
+  border: none;
+  color: var(--light);
+  font-size: 14px;
+}
+.findTabs button {
+  font-size: 13px;
+  padding: 8px 11px;
+  min-height: 42px;
+}
+.findTabs button[aria-expanded='true'],
+.findTabs button.filtered,
+.findInfo button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: #b28c4c;
+  background: #2c2930;
+}
+.findFilters {
+  padding: 8px 12px 12px;
+  background: #0b1220;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.findFilters button,
+.findInfo button,
+.findEmpty button {
+  padding: 3px 8px;
+  min-height: 30px;
+  font-size: 13px;
+  color: var(--gold);
+  background: transparent;
+  border-color: transparent;
+}
+.facets,
+.findResults {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr));
+  gap: 7px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.facets {
+  max-height: 160px;
+  margin-top: 6px;
+}
+.facet {
+  padding: 0 4px 0 9px;
+  border-radius: 7px;
+  background: var(--panel);
+}
+.parts .facet input[type='checkbox'] {
+  flex: none;
+}
+.facet label {
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+#form .facet label:has(> input[type='checkbox']) {
+  background: none;
+  padding: 4px 0;
+}
+.findResults {
+  max-height: min(310px, 42dvh);
+  padding: 2px;
+}
+.findResults:empty {
+  display: none;
+}
+.findResults button,
+.currentCard {
+  justify-content: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  padding: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.findResults button {
+  background: #0b1220;
+}
+.findResults button[aria-pressed='true'] {
+  background: #2b2830;
+  border-color: var(--gold);
+}
+.findResults button[aria-pressed='true'] .icon {
+  color: var(--gold);
+  margin-left: auto;
+}
+.findResults img,
+.currentCard img {
+  width: 36px;
+  height: 51px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex: none;
+}
+.findResults small,
+.currentCard small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.currentCard {
+  color: var(--gold);
+  padding: 4px 0;
+}
+.currentCard img {
+  width: 29px;
+  height: 41px;
+}
+.findEmpty {
+  font-size: 14px;
+}
+.cardFinder[data-finder='catalog'] {
+  padding: 14px;
+  background: #10192b;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.cardFinder[data-finder='catalog'] + .toolbar {
+  margin-block: -14px;
+}
+.parts {
+  min-width: 0;
+}
+.parts > .cardFinder {
+  flex: 1 1 100%;
+  order: 1;
+}
+.parts > [data-choices='variantId'] {
+  order: 2;
+}
+@media (max-width: 550px) {
+  .findTabs {
+    width: 100%;
+  }
+  .findTabs button {
+    padding: 6px 9px;
+    min-height: 38px;
+    flex: auto;
+  }
+  .findTabs button:last-child {
+    flex: 0 0 38px;
+  }
+  .findQuery input {
+    font-size: 16px;
+  }
+  .cardSection {
+    padding: 11px;
+  }
+  .pickCount {
+    font-size: 12px;
+  }
+  .findResults {
+    max-height: 242px;
+  }
+  .findFilters {
+    padding: 7px;
+  }
+  .parts .picker:first-child {
+    flex-basis: 100%;
+  }
+  .parts > button[data-act='remove'] {
+    margin-left: auto;
+  }
+  .catalog article .group {
+    max-width: 100%;
+  }
+}
+
+.rewardCount {
+  align-items: center;
+  flex-direction: row;
+}
+.rewardCount input[type='number'] {
+  width: 75px;
+}
+.parts .rewardCount input[type='number'] {
+  flex: none;
+}

@@ -1,3 +1,4 @@
+import { tiers, tier, normalize } from './tiers.js'
 export const lists =
   'cards boosters editions categories rarities evolutions variants events codes achievements'.split(' ')
 export const keys = [...lists, 'economy', 'config']
@@ -35,80 +36,44 @@ export function coupon(code) {
 }
 export const active = (x, t = Date.now()) =>
   x.enabled !== false && (!x.start || t >= Date.parse(x.start)) && (!x.end || t < Date.parse(x.end))
-export function ordered(d) {
-  const done = new Set(),
-    pending = new Set(),
-    result = []
-  const visit = (id) => {
-    if (done.has(id)) return
-    check(!pending.has(id), 'Kreis in der Evolution bei ' + id)
-    pending.add(id)
-    for (const r of d.evolutions.filter((x) => x.resultCardId === id))
-      for (const i of r.ingredients) visit(i.cardId)
-    result.push(item(d.cards, id))
-    done.add(id)
-    pending.delete(id)
-  }
-  const sorted = d.cards.slice().sort((a, b) => a.collectionOrder - b.collectionOrder)
-  for (const card of sorted)
-    for (const c of (card.family ? sorted.filter((x) => x.family === card.family) : [card]).sort(
-      (a, b) => a.stage - b.stage,
-    ))
-      visit(c.id)
-  return result
-}
-export const rank = (d, c) => item(d.rarities, c.rarityId).order
+export const ordered = (d) => d.cards.slice().sort((a, b) => a.collectionOrder - b.collectionOrder)
 export const pool = (d, b) =>
   d.cards.filter(
     (c) =>
       c.status === 'published' &&
-      !item(d.rarities, c.rarityId).archived &&
       c.obtainable &&
+      (b.special || c.minimum !== 'holographic') &&
       !b.exclude.includes(c.id) &&
       (b.include.includes(c.id) ||
         ((b.editions.length || b.tags.length || !b.include.length) &&
           (!b.editions.length || b.editions.includes(c.editionId)) &&
           (!b.tags.length || c.categoryIds.some((t) => b.tags.includes(t))))),
   )
-const weight = (weights, row) => weights[row.id] ?? row.weight
+export function range(c) {
+  const min = item(tiers, c.minimum),
+    max = item(tiers, c.maximum)
+  check(min.order <= max.order, 'Mindestseltenheit liegt über der Höchstseltenheit · ' + c.name)
+  return tiers.slice(min.order, max.order + 1)
+}
 export function prepare(d, b) {
-  const cards = pool(d, b)
-  check(cards.length, 'Leerer Ziehpool: ' + b.name)
-  const threshold = b.minimum ? item(d.rarities, b.minimum).order : 0
-  const fixed = b.guaranteed.map((id) => item(cards, id))
+  const eligible = pool(d, b)
+  check(eligible.length, 'Leerer Ziehpool: ' + b.name)
+  const fixed = b.guaranteed.map((id) => item(eligible, id))
   check(
     fixed.length <= b.size && (b.duplicates || new Set(fixed).size === fixed.length),
     'Unmögliche Garantien: ' + b.name,
   )
-  const eligible = cards.filter((c) => weight(b.weights, item(d.rarities, c.rarityId)) > 0)
-  const available = eligible.filter((x) => b.duplicates || !fixed.includes(x))
-  const need = b.size - fixed.length
-  check(
-    !need || (available.length && (b.duplicates || available.length >= need)),
-    'Zu wenige ziehbare Karten: ' + b.name,
-  )
-  const special = b.minimum && !fixed.some((x) => rank(d, x) >= threshold)
-  check(
-    !special || (need && available.some((x) => rank(d, x) >= threshold)),
-    'Mindestseltenheit unerreichbar: ' + b.name,
-  )
-  const variants = new Map(
-    cards.map((c) => {
-      const rows = d.variants.filter(
-        (v) =>
-          c.availableVariants.includes(v.id) &&
-          !v.archived &&
-          (!v.unlock || v.unlock === 'draw') &&
-          weight(b.variantWeights, v) > 0,
-      )
-      check(rows.length, 'Keine ziehbare Variante: ' + c.name)
-      return [c, rows]
-    }),
-  )
-  const odds = d.rarities
-    .map((r) => ({ ...r, weight: weight(b.weights, r) }))
-    .filter((r) => eligible.some((x) => x.rarityId === r.id))
-  return { b, d, eligible, fixed, special, threshold, variants, odds }
+  check(b.duplicates || eligible.length >= b.size, 'Zu wenige ziehbare Karten: ' + b.name)
+  const odds = new Map(eligible.map((c) => [c, range(c).filter((t) => t.weight)]))
+  const holo = eligible.filter((c) => c.maximum === 'holographic')
+  if (b.special)
+    check(
+      holo.length && (fixed.length < b.size || fixed.some((c) => holo.includes(c))),
+      'Spezialbooster brauchen Platz für eine Holographic-Karte: ' + b.name,
+    )
+  number(b.bonus)
+  check(typeof b.special === 'boolean', 'Boosterart auswählen')
+  return { b, eligible, fixed, odds, holo }
 }
 function pick(rows, w, rng) {
   let n = rng() * rows.reduce((s, x) => s + w(x), 0)
@@ -116,33 +81,28 @@ function pick(rows, w, rng) {
   return rows.at(-1)
 }
 export const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
-export function draw(
-  { b, d, eligible, fixed, special, threshold, variants, odds },
-  owned = [],
-  rng = random,
-) {
+export function draw({ b, eligible, fixed, odds, holo }, owned = [], rng = random) {
   const selected = fixed.slice()
-  while (selected.length < b.size) {
-    let opts = eligible.filter(
-      (c) =>
-        (b.duplicates || !selected.includes(c)) &&
-        (!special || selected.length !== fixed.length || rank(d, c) >= threshold),
-    )
+  function choose(pool) {
+    let opts = b.duplicates ? pool : pool.filter((c) => !selected.includes(c))
     if (b.protection) {
-      let fresh = opts.filter((x) => !owned.includes(x.id) && !selected.includes(x))
+      const fresh = opts.filter((x) => !owned.includes(x.id) && !selected.includes(x))
       if (fresh.length) opts = fresh
     }
-    const rarity = pick(
-      odds.filter((r) => opts.some((c) => c.rarityId === r.id)),
-      (r) => r.weight,
-      rng,
-    )
-    const same = opts.filter((c) => c.rarityId === rarity.id)
-    selected.push(same[Math.floor(rng() * same.length)])
+    return opts[Math.floor(rng() * opts.length)]
   }
-  return selected.map((c) => ({
+  if (b.special) {
+    // Move an eligible guarantee to slot one or draw that slot separately.
+    const i = selected.findIndex((c) => holo.includes(c))
+    selected.unshift(i < 0 ? choose(holo) : selected.splice(i, 1)[0])
+  }
+  while (selected.length < b.size) selected.push(choose(eligible))
+  return selected.map((c, i) => ({
     cardId: c.id,
-    variantId: pick(variants.get(c), (v) => weight(b.variantWeights, v), rng).id,
+    variantId:
+      b.special && (i === 0 || !odds.get(c).length)
+        ? 'holographic'
+        : pick(odds.get(c), (r) => r.weight, rng).id,
   }))
 }
 export function validate(d) {
@@ -182,83 +142,48 @@ export function validate(d) {
     check(Array.isArray(a), 'Liste fehlt: ' + k)
     for (const id of a) item(d[k], id)
   }
-  for (const x of [...d.rarities, ...d.variants]) {
-    number(x.order)
-    number(x.weight)
-    number(x.recycle)
-    if (x.intensity != null) number(x.intensity, 0, 100)
-  }
+  check(
+    d.config.fixedTiers === 1 && !d.rarities.length && !d.variants.length && !d.evolutions.length,
+    'Die Seltenheiten sind fest vorgegeben.',
+  )
   for (const c of d.cards) {
+    range(c)
+    check(!('rarityId' in c), 'Seltenheiten am Exemplar speichern.')
     check(c.artwork, 'Bild fehlt: ' + c.name)
-    check(
-      typeof c.obtainable === 'boolean' && typeof c.isEvolution === 'boolean',
-      'Karteneigenschaften prüfen: ' + c.name,
-    )
+    check(typeof c.obtainable === 'boolean', 'Karteneigenschaften prüfen: ' + c.name)
     item(d.editions, c.editionId)
-    item(d.rarities, c.rarityId)
     refs('categories', c.categoryIds)
-    refs('variants', c.availableVariants)
-    check(
-      c.availableVariants.length && ['draft', 'published', 'archived'].includes(c.status),
-      'Status oder Varianten prüfen: ' + c.name,
-    )
+    check(['draft', 'published', 'archived'].includes(c.status), 'Status prüfen: ' + c.name)
     number(c.collectionOrder)
-    number(c.stage, 1)
-    if (c.recycle != null) number(c.recycle)
     if (c.status === 'draft') warnings.push('Entwurf wird ausgelassen: ' + c.name)
   }
   for (const b of d.boosters) {
+    check(
+      !('maximum' in b || 'minimum' in b || 'weights' in b || 'variantWeights' in b),
+      'Seltenheiten werden pro Karte festgelegt.',
+    )
     number(b.price)
     number(b.size, 1, 100)
     refs('cards', [...b.include, ...b.exclude])
     refs('categories', b.tags)
     refs('editions', b.editions)
-    for (const [w, k] of [
-      [b.weights, 'rarities'],
-      [b.variantWeights, 'variants'],
-    ]) {
-      refs(k, Object.keys(w))
-      Object.values(w).forEach((n) => number(n))
-    }
     if (b.event) item(d.events, b.event)
     prepare(d, b)
   }
-  const variant = (id, v) => {
-    let c = item(d.cards, id)
-    check(c.availableVariants.includes(v), 'Variante für ' + c.name + ' fehlt.')
-  }
-  for (const r of d.evolutions) {
-    number(r.cost)
-    variant(r.resultCardId, r.variantId)
-    check(
-      r.ingredients.length && new Set(r.ingredients.map((i) => i.cardId)).size === r.ingredients.length,
-      'Zutaten fehlen oder sind doppelt: ' + r.id,
-    )
-    if (r.event) item(d.events, r.event)
-    for (const i of r.ingredients) {
-      number(i.quantity, 1, 100)
-      let c = item(d.cards, i.cardId)
-      if (i.minimum)
-        check(
-          c.availableVariants.some(
-            (v) => item(d.variants, v).order >= item(d.variants, i.minimum).order,
-          ),
-          'Unmögliche Mindestvariante',
-        )
-    }
-  }
-  ordered(d)
-  for (const v of d.variants)
-    if (v.from) {
-      check(item(d.variants, v.from).order < v.order, 'Veredelung muss höherwertig sein.')
-      number(v.quantity, 1, 100)
-      number(v.cost)
-    }
-  const rewards = (rows) => {
+  const rewards = (rows, code = false) => {
     for (const r of rows) {
       check(['currency', 'card', 'booster'].includes(r.type), 'Belohnung prüfen')
       number(r.quantity, 1, r.type === 'currency' ? 1e8 : 1000)
-      if (r.type === 'card') variant(r.cardId, r.variantId)
+      if (r.type === 'card') {
+        check(
+          range(item(d.cards, r.cardId)).some((t) => t.id === r.variantId),
+          'Belohnung liegt außerhalb der Seltenheiten dieser Karte.',
+        )
+        check(
+          tier(r.variantId) && (code || r.variantId !== 'holographic'),
+          'Holographic gibt es nur in Spezialboostern und per Code.',
+        )
+      }
       if (r.type === 'booster') item(d.boosters, r.boosterId)
     }
   }
@@ -272,28 +197,25 @@ export function validate(d) {
       'Ungültiger Gutscheinhash',
     )
   for (const x of [...d.events, ...d.achievements, ...d.editions, ...d.codes]) {
-    rewards(x.rewards)
+    rewards(x.rewards, d.codes.includes(x))
     if (x.booster) item(d.boosters, x.booster)
     if (x.discount != null) number(x.discount, 0, 100)
     if (x.multiplier != null) number(x.multiplier, 1, 100)
-    if (x.rarity) item(d.rarities, x.rarity)
+    if (x.metric === 'rarity') check(tier(x.filter), 'Seltenheit auswählen')
     if (x.target != null) number(x.target, 1)
-    if (['edition', 'category', 'rarity'].includes(x.metric))
+    if (['edition', 'category'].includes(x.metric))
       item(d[{ edition: 'editions', category: 'categories', rarity: 'rarities' }[x.metric]], x.filter)
     for (const day of x.calendar || []) rewards(day)
   }
   for (const x of d.events) {
     check(
-      ['daily', 'calendar', 'discount', 'gift', 'recycling', 'odds', 'special', 'quest'].includes(
-        x.type,
-      ),
+      ['daily', 'calendar', 'discount', 'gift', 'recycling', 'special', 'quest'].includes(x.type),
       'Ereignistyp prüfen',
     )
     if (x.type === 'discount') number(x.discount, 1, 100)
-    if (x.type === 'odds') item(d.rarities, x.rarity)
     if (x.type === 'calendar')
       check(x.start && x.calendar?.length, 'Kalender braucht Startdatum und Tagesbelohnungen.')
-    if (x.rarity || x.type === 'recycling') number(x.multiplier, 1, 100)
+    if (x.type === 'recycling') number(x.multiplier, 1, 100)
     if (x.type === 'quest') number(x.target, 1)
   }
   for (const x of d.achievements) number(x.target, 1)
@@ -304,12 +226,6 @@ export function validate(d) {
     check(
       typeof x.duplicates === 'boolean' && typeof x.protection === 'boolean',
       'Duplikatregeln fehlen: ' + x.id,
-    )
-  for (const x of d.evolutions) check(typeof x.consume === 'boolean', 'Verbrauchsregel fehlt: ' + x.id)
-  for (const x of d.variants)
-    check(
-      ['none', 'holo', 'foil', 'prism', 'reverse', 'animated'].includes(x.effect),
-      'Effekt prüfen: ' + x.id,
     )
   for (const x of d.codes) check(x.rewards.length, 'Gutschein ohne Belohnung: ' + x.id)
   const p = d.config.peer
@@ -333,7 +249,7 @@ export function validate(d) {
   return warnings
 }
 export function published(d) {
-  const copy = structuredClone(d)
+  const copy = normalize(structuredClone(d))
   copy.cards = copy.cards.filter((c) => c.status !== 'draft')
   validate(copy)
   return copy
@@ -341,24 +257,17 @@ export function published(d) {
 export function simulate(d, b, n) {
   const p = prepare(d, b),
     cards = {},
-    variants = {},
-    rarities = {},
-    expected = {}
-  let repeats = 0,
-    met = 0
-  for (const x of p.odds) expected[x.id] = x.weight / p.odds.reduce((s, o) => s + o.weight, 0)
-  const lookup = new Map(d.cards.map((x) => [x.id, x]))
+    rarities = {}
+  let repeats = 0
   for (let i = 0; i < n; i++) {
     let drawn = draw(p, [], Math.random)
     repeats += drawn.length - new Set(drawn.map((x) => x.cardId)).size
-    if (drawn.some((x) => rank(d, lookup.get(x.cardId)) >= p.threshold)) met++
     for (const c of drawn)
       for (const [obj, key] of [
         [cards, c.cardId],
-        [variants, c.variantId],
-        [rarities, lookup.get(c.cardId).rarityId],
+        [rarities, c.variantId],
       ])
         obj[key] = (obj[key] || 0) + 1
   }
-  return { cards, variants, rarities, expected, repeats: repeats / n, met }
+  return { cards, rarities, repeats: repeats / n, bonus: n * b.bonus }
 }

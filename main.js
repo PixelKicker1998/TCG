@@ -1,7 +1,7 @@
 import { imageURL } from './shared/images.js'
 import { opening } from './shared/opening.js'
 import { installSfx, mute, sound } from './shared/sound.js'
-import { check, uid, item, coupon, ordered, rank, active, pool } from './shared/rules.js'
+import { check, uid, item, coupon, ordered, range, active, pool } from './shared/rules.js'
 import {
   apply,
   initialize,
@@ -12,9 +12,8 @@ import {
   available,
   effective,
   recycling,
-  candidates,
-  recipe,
-  ready,
+  saleOptions,
+  upgradeOptions,
   events,
   eventReward,
   progress,
@@ -39,14 +38,15 @@ import {
   numberLabel,
   fail,
 } from './shared/ui.js'
-import { trees } from './shared/tree.js'
+import { music } from './music.js'
+import { tiers, tier, higher, score } from './shared/tiers.js'
+import { frame } from './shared/frames.js'
 import { trade } from './trade.js'
 const routes = {
   start: ['Start', 'House'],
   booster: ['Booster', 'Layers'],
   album: ['Album', 'BookOpen'],
   tausch: ['Tausch', 'ArrowLeftRight'],
-  evolution: ['Evolution', 'Dna'],
   events: ['Events', 'CalendarDays'],
   code: ['Gutscheincodes', 'Ticket'],
   profil: ['Profil', 'User'],
@@ -62,11 +62,10 @@ let db,
   catalog,
   route,
   busy = false,
-  reveal,
-  selection
+  reveal
 const channel = new BroadcastChannel('dentara:' + new URL('.', location.href).pathname)
 const card = (id) => item(d.cards, id),
-  variant = (id) => item(d.variants, id),
+  variant = tier,
   name = (id) => (s.seen[id] ? h(card(id).name) : 'Karte ' + numberLabel(card(id)))
 const rewardText = (rows) =>
   rows
@@ -99,6 +98,7 @@ const session = trade({
   },
 })
 function render() {
+  music(s.settings)
   mute(!!s.settings.muted)
   document.body.classList.toggle('still', !!s.settings.still)
   const gift =
@@ -111,7 +111,7 @@ function render() {
     '<header><div class="wrap bar">' +
     B('go:start', logo + '<span>' + h(d.config.title) + '</span>', '', 'brand plain') +
     '<nav>' +
-    Object.keys(routes).slice(0, 6).map(nav).join('') +
+    Object.keys(routes).slice(0, 5).map(nav).join('') +
     B('menu', 'Mehr', 'Menu', 'plain') +
     '</nav><div class="group tools">' +
     B(
@@ -125,6 +125,9 @@ function render() {
     B(
       'menu',
       (Object.keys(s.seen).length ? '<img alt="" src="' + imageURL(avatar()) + '">' : I('User')) +
+        '<span class="score">' +
+        num(score(s)) +
+        '</span>' +
         I('ChevronDown', 15),
       '',
       'plain avatar',
@@ -140,7 +143,6 @@ function render() {
       booster: shop,
       album,
       events: eventPage,
-      evolution,
       profil: profile,
       code: codes,
       optionen: settings,
@@ -218,7 +220,7 @@ function home() {
   const editions = b.editions.map((id) => item(d.editions, id)),
     latest = recent().slice(0, 6),
     unlocked = s.history
-      .filter((x) => x.type === 'evolve')
+      .filter((x) => x.type === 'upgrade')
       .reverse()
       .slice(0, 3)
   return (
@@ -237,9 +239,11 @@ function home() {
     '</div><div class="intro"><div class="eyebrow">' +
     I('Sparkles', 18) +
     ' ' +
-    (editions.length === 1
-      ? 'Edition ' + String(editions[0].order + 1).padStart(2, '0')
-      : 'Spezialbooster') +
+    (b.special
+      ? 'Spezialbooster'
+      : editions.length === 1
+        ? 'Edition ' + String(editions[0].order + 1).padStart(2, '0')
+        : 'Booster') +
     '</div><h1>' +
     h(b.name) +
     '</h1><p>' +
@@ -273,7 +277,7 @@ function home() {
     (events(d).length ? '' : '<p>Keine aktiven Events</p>') +
     '</div></section>' +
     (unlocked.length
-      ? heading('Letzte Evolutionen', 'Dna') +
+      ? heading('Letzte Upgrades', 'Sparkles') +
         '<div class="cards">' +
         unlocked.map((x) => tile(card(x.card.cardId))).join('') +
         '</div>'
@@ -311,7 +315,6 @@ function shop() {
       .filter((b) => available(d, b) || s.packs[b.id])
       .map((base) => {
         const b = effective(d, base),
-          r = b.minimum && item(d.rarities, b.minimum),
           n = s.packs[b.id] || 0
         return (
           '<article class="panel stack"><img alt="" src="' +
@@ -321,7 +324,8 @@ function shop() {
           '</h2><p>' +
           b.size +
           ' Karten' +
-          (r ? ' · mind. 1 × ' + h(r.name) : '') +
+          (b.special ? ' · inkl. Holographic' : '') +
+          (b.bonus ? ' · +' + num(b.bonus) + ' ' + h(d.economy.name) : '') +
           '</p>' +
           B('odds:' + b.id, 'Inhalt & Chancen', 'CircleHelp', 'link') +
           B('open:' + b.id, 'Öffnen (' + n + ')', 'Layers', 'primary', n ? '' : 'disabled') +
@@ -342,38 +346,46 @@ function shop() {
   )
 }
 function odds(b) {
-  const list = pool(d, b),
-    rs = d.rarities.filter((r) => list.some((c) => c.rarityId === r.id)),
-    w = (r) => b.weights[r.id] ?? r.weight,
-    total = rs.reduce((n, r) => n + w(r), 0)
-  show(
-    '<div class="stack"><h2>' +
-      h(b.name) +
-      '</h2><p>' +
-      h(b.description) +
-      '</p><b>' +
-      list.length +
-      ' mögliche Karten</b>' +
-      rs
-        .map(
-          (r) =>
-            '<div class="spread"><span style="color:' +
-            r.color +
-            '">' +
-            h(r.name) +
-            '</span>' +
-            ((w(r) / total || 0) * 100).toFixed(2) +
-            ' %</div>',
+  const list = pool(d, b)
+  show(`<div class="stack"><h2>${h(b.name)}</h2><p>${h(b.description)}</p>
+    <b>${list.length} mögliche Motive</b>
+    <p>${b.special ? 'Mindestens eine Holographic ist garantiert. ' : ''}${b.bonus ? 'Zusätzlich ' + num(b.bonus) + ' ' + h(d.economy.name) + '. ' : ''}
+    ${b.protection ? 'Neue Karten werden bevorzugt. ' : ''}${b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.'}</p>
+    ${b.guaranteed.map((id) => 'Garantiert · ' + name(id)).join('<br>')}
+    <small>Chancen je Motiv für reguläre Plätze</small>
+    ${list
+      .map((c) => {
+        const rs = range(c).filter((r) => r.weight),
+          total = rs.reduce((n, r) => n + r.weight, 0)
+        return (
+          '<div><b>' +
+          name(c.id) +
+          '</b><div class="row">' +
+          rs
+            .map(
+              (r) =>
+                '<small style="color:' +
+                r.color +
+                '">' +
+                r.name +
+                ' ' +
+                ((100 * r.weight) / total).toLocaleString('de-DE', { maximumFractionDigits: 2 }) +
+                ' %</small>',
+            )
+            .join('') +
+          (b.special && c.maximum === 'holographic'
+            ? '<small>Holographic' + (rs.length ? ' möglich' : ' 100 %') + '</small>'
+            : '') +
+          '</div></div>'
         )
-        .join('') +
-      '<p>Grundchancen vor Garantien und Duplikatschutz. ' +
-      (b.protection ? 'Neue Karten werden bevorzugt. ' : '') +
-      (b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.') +
-      '</p>' +
-      b.guaranteed.map((id) => 'Garantiert · ' + name(id)).join('<br>') +
-      '</div>',
-  )
+      })
+      .join('')}</div>`)
 }
+function revealFace(c) {
+  if (!c.bonus) return face(d, card(c.cardId), c.variantId)
+  return `<div class="card framed money full" style="--rare:#ffd064">${frame('legendary')}<div>${coin()}</div><strong>+${num(c.bonus)}</strong><span>${h(d.economy.name)}</span></div>`
+}
+const revealName = (c) => (c.bonus ? 'Geldbonus' : h(tier(c.variantId).name))
 function revealView() {
   const { cards, index, pack } = reveal,
     all = index >= cards.length,
@@ -391,20 +403,20 @@ function revealView() {
             .map(
               (c) =>
                 '<div>' +
-                face(d, card(c.cardId), c.variantId) +
+                revealFace(c) +
                 '<small>' +
                 (c.fresh ? 'Neu · ' : '') +
-                h(variant(c.variantId).name) +
+                revealName(c) +
                 '</small></div>',
             )
             .join('') +
           '</div>' +
           B('close', 'Fertig', 'Check', 'primary')
         : '<button class="single bare" data-act="next" aria-label="Nächste Karte">' +
-          face(d, card(x.cardId), x.variantId) +
+          revealFace(x) +
           '</button><b class="gold">' +
           (x.fresh ? 'Neu entdeckt · ' : '') +
-          h(variant(x.variantId).name) +
+          revealName(x) +
           ' · ' +
           (index + 1) +
           ' / ' +
@@ -453,8 +465,7 @@ function album() {
         'Duplikate',
         'Favoriten',
         'Tauschbar',
-        'Evolutionen',
-        'Entwickelbar',
+        'Upgrade möglich',
       ],
       'Alle Karten',
     ) +
@@ -462,22 +473,11 @@ function album() {
     '</div><div id="extra" ' +
     (filters.extra ? '' : 'hidden') +
     '><div class="stack panel"><div class="row">' +
-    select('rarity', d.rarities, 'Alle Seltenheiten') +
-    select('variant', d.variants, 'Alle Varianten') +
+    select('rarity', tiers, 'Alle Seltenheiten') +
     select(
       'sort',
-      [
-        'Nummer',
-        'Edition',
-        'Seltenheit',
-        'Familie',
-        'Stufe',
-        'Entdeckungsdatum',
-        'Anzahl',
-        'Name',
-        'Kategorie',
-      ],
-      'Evolutionsweg',
+      ['Nummer', 'Edition', 'Seltenheit', 'Entdeckungsdatum', 'Anzahl', 'Name', 'Kategorie'],
+      'Sammlungsnummer',
     ) +
     select('mode', ['ODER'], 'UND') +
     '</div><div class="row">' +
@@ -545,8 +545,7 @@ function filter() {
         )
           .toLowerCase()
           .includes(f.query.toLowerCase())) &&
-      (!f.rarity || c.rarityId === f.rarity) &&
-      (!f.variant || x.some((y) => y.variantId === f.variant)) &&
+      (!f.rarity || x[0]?.variantId === f.rarity) &&
       (!f.tags.length || f.tags[f.mode ? 'some' : 'every']((t) => tags(c).includes(t))) &&
       (!f.state ||
         {
@@ -557,10 +556,7 @@ function filter() {
           Duplikate: x.length > 1,
           Favoriten: x.some((y) => y.favorite),
           Tauschbar: x.some(free),
-          Evolutionen: c.isEvolution,
-          Entwickelbar: d.evolutions.some(
-            (r) => r.ingredients.some((i) => i.cardId === id) && ready(d, s, r),
-          ),
+          'Upgrade möglich': tiers.some((r) => upgradeOptions(x, r.id).length >= 5),
         }[f.state])
     )
   })
@@ -568,9 +564,7 @@ function filter() {
     ({
       Nummer: c.collectionOrder,
       Edition: item(d.editions, c.editionId).order,
-      Seltenheit: -rank(d, c),
-      Familie: c.family,
-      Stufe: c.stage,
+      Seltenheit: -(tier(copies(s, c.id)[0]?.variantId)?.order ?? -1),
       Entdeckungsdatum: -(s.seen[c.id] || 0),
       Anzahl: -copies(s, c.id).length,
       Name: s.seen[c.id] ? c.name : '',
@@ -599,200 +593,49 @@ function filter() {
       .join('') || '<p>Keine passenden Karten.</p>'
 }
 function details(id, instance) {
-  const c = card(id),
-    mine = copies(s, id),
-    x = mine.find((c) => c.instanceId === instance) || mine[0]
   check(s.seen[id])
+  const c = card(id),
+    stack = copies(s, id),
+    selected = stack.find((x) => x.instanceId === instance) || stack[0]
+  const sell = saleOptions(stack)
+  const rows = tiers
+    .slice()
+    .reverse()
+    .map((t) => {
+      const list = stack.filter((x) => x.variantId === t.id)
+      if (!list.length) return ''
+      const available = upgradeOptions(stack, t.id).length
+      return `<section class="copies"><div class="spread"><b style="color:${t.color}">${list.length} × ${t.name}</b>
+     ${available >= 5 ? B('confirmUpgrade:' + t.id + ':' + id, 'Upgrade · ' + higher(t.id).name, 'Sparkles', 'primary') : higher(t.id) ? '<small>' + available + ' / 5 frei</small>' : ''}</div>
+     ${list
+       .map(
+         (x) => `<div class="copy ${x === selected ? 'chosen' : ''}">
+       ${B('inspect:' + id + ':' + x.instanceId, face(d, c, t.id), '', 'bare mini')}
+       <small>${date(x.obtainedAt)}${x.reserved ? '<br>Reserviert' : x === stack[0] ? '<br>Beste Karte' : ''}</small>
+       ${B('favorite:' + x.instanceId, '', 'Heart', x.favorite ? 'primary' : 'plain', 'aria-label="Favorit" aria-pressed="' + x.favorite + '" ' + (x.reserved ? 'disabled' : ''))}
+       ${sell.includes(x) ? B('confirmRecycle:' + x.instanceId, 'Verkaufen · ' + num(recycling(d, x)), '', 'sell') : ''}
+       </div>`,
+       )
+       .join('')}</section>`
+    })
+    .join('')
   show(
-    '<div class="cols detail"><div>' +
-      face(d, c, x?.variantId) +
-      '</div><div class="stack"><h2>' +
-      h(c.name) +
-      '</h2><small>' +
-      numberLabel(c) +
-      ' · ' +
-      h(item(d.editions, c.editionId).name) +
-      ' · Stufe ' +
-      c.stage +
-      '</small><p>' +
-      h(c.description) +
-      '</p><div class="row">' +
-      Object.entries(c.stats || {})
-        .map(([k, v]) => '<b>' + h(k) + ' ' + h(v) + '</b>')
-        .join('') +
-      '</div>' +
-      (x
-        ? field(
-            'Exemplare (' + mine.length + ')',
-            '<select id="instance">' +
-              mine
-                .map((u, i) =>
-                  opt(
-                    u.instanceId,
-                    i +
-                      1 +
-                      ' · ' +
-                      variant(u.variantId).name +
-                      ' · ' +
-                      date(u.obtainedAt) +
-                      (u.reserved ? ' · reserviert' : ''),
-                    x.instanceId,
-                  ),
-                )
-                .join('') +
-              '</select>',
-          ) +
-          '<div class="row">' +
-          B('favorite:' + x.instanceId, 'Favorit', 'Heart', x.favorite ? 'primary' : '') +
-          B(
-            'locked:' + x.instanceId,
-            x.locked ? 'Gesperrt' : 'Sperren',
-            x.locked ? 'Lock' : 'LockOpen',
-            x.locked ? 'primary' : '',
-          ) +
-          '</div>' +
-          B(
-            'confirmRecycle:' + x.instanceId,
-            'Recyceln · +' + recycling(d, x) + ' ' + h(d.economy.name),
-            'RefreshCw',
-            '',
-            free(x) ? '' : 'disabled',
-          ) +
-          d.variants
-            .filter(
-              (v) =>
-                v.from &&
-                !v.archived &&
-                c.availableVariants.includes(v.id) &&
-                c.availableVariants.includes(v.from),
-            )
-            .map((v) => B('recipe:' + v.id + ':' + id, 'Veredeln · ' + h(v.name), 'WandSparkles'))
-            .join('')
-        : '<p>Derzeit kein Exemplar im Besitz.</p>') +
-      (d.evolutions.some((r) => r.ingredients.some((i) => i.cardId === id))
-        ? go('evolution', 'Evolutionen ansehen')
-        : '') +
-      '</div></div>',
+    `<div class="cols detail"><div>${face(d, c, selected?.variantId || c.minimum)}</div><div class="stack">
+   <h2>${h(c.name)}</h2><small>${numberLabel(c)} · ${h(item(d.editions, c.editionId).name)} · ${stack.length} im Besitz</small>
+   ${c.description ? '<p>' + h(c.description) + '</p>' : ''}
+   ${
+     Object.keys(c.stats || {}).length
+       ? '<div class="row">' +
+         Object.entries(c.stats)
+           .map(([k, v]) => '<b>' + h(k) + ' ' + h(v) + '</b>')
+           .join('') +
+         '</div>'
+       : ''
+   }
+   ${rows || '<p>Zurzeit kein Exemplar im Besitz.</p>'}
+   <small>Fünf freie Exemplare derselben Stufe ergeben eine Karte der nächsten Stufe, bis Legendary. Favoriten und reservierte Karten bleiben erhalten.</small>
+   </div></div>`,
     'wide',
-  )
-  if (x) $('#instance').onchange = (e) => details(id, e.target.value)
-}
-function evolution() {
-  return (
-    '<h1>Evolutionen</h1><div class="stack">' +
-    trees(d, {
-      recipes: d.evolutions.filter((r) => available(d, r)),
-      known: (id) => !!s.seen[id],
-      possible: (r) => ready(d, s, r),
-      link: (c, rules) => {
-        let options = rules.filter((r) => r.resultCardId === c.id)
-        return options.length
-          ? 'recipe:' + (options.find((r) => ready(d, s, r)) || options[0]).id
-          : s.seen[c.id]
-            ? 'card:' + c.id
-            : ''
-      },
-    }) +
-    '</div><p>Wähle einen Pfad, um die Zutaten zu prüfen. Geschützte Exemplare bleiben erhalten.</p><div class="grid paths">' +
-    d.evolutions
-      .filter((r) => available(d, r))
-      .map((r) => {
-        const c = card(r.resultCardId),
-          ok = ready(d, s, r)
-        return (
-          '<div class="panel stack ' +
-          (ok ? 'possible' : '') +
-          '"><div class="spread"><b>' +
-          h(c.family || 'Evolution') +
-          ' · Stufe ' +
-          c.stage +
-          '</b><small>' +
-          r.cost +
-          ' ' +
-          h(d.economy.name) +
-          '</small></div><div class="path">' +
-          r.ingredients
-            .map(
-              (i) =>
-                '<div>' +
-                tile(card(i.cardId), false) +
-                '<small>' +
-                candidates(d, s, i).length +
-                ' / ' +
-                i.quantity +
-                '</small></div>',
-            )
-            .join('<span>+</span>') +
-          I('ArrowRight', 28) +
-          tile(c, false) +
-          '</div>' +
-          B('recipe:' + r.id, ok ? 'Entwickeln' : 'Zutaten prüfen', 'Dna', ok ? 'primary' : '') +
-          '</div>'
-        )
-      })
-      .join('') +
-    '</div>'
-  )
-}
-function choose(key, id) {
-  const r = recipe(d, key, id)
-  selection = { type: id ? 'fusion' : 'evolve', key, cardId: id, r }
-  show(
-    '<div class="stack"><h2>' +
-      (id ? 'Veredelung' : 'Evolution') +
-      '</h2><b>' +
-      name(r.resultCardId) +
-      ' · ' +
-      h(variant(r.variantId).name) +
-      '</b>' +
-      r.ingredients
-        .map((i) => {
-          const list = candidates(d, s, i, r.exact)
-          return (
-            '<div><div class="spread"><b>' +
-            name(i.cardId) +
-            '</b><span class="' +
-            (list.length >= i.quantity ? 'good' : 'muted') +
-            '">' +
-            list.length +
-            ' / ' +
-            i.quantity +
-            '</span></div><small>' +
-            (i.minimum
-              ? 'Mindestens ' + h(variant(i.minimum).name)
-              : r.exact
-                ? h(variant(r.exact).name)
-                : 'Alle Varianten') +
-            '</small>' +
-            list
-              .map(
-                (x, j) =>
-                  '<label><input type="checkbox" name="use" value="' +
-                  x.instanceId +
-                  '" ' +
-                  (j < i.quantity ? 'checked' : '') +
-                  '>' +
-                  h(variant(x.variantId).name) +
-                  ' · ' +
-                  date(x.obtainedAt) +
-                  ' · ' +
-                  x.instanceId.slice(0, 6) +
-                  '</label>',
-              )
-              .join('') +
-            '</div>'
-          )
-        })
-        .join('') +
-      '<p>' +
-      (r.consume ? 'Zutaten werden verbraucht.' : 'Zutaten bleiben erhalten.') +
-      ' Kosten · ' +
-      r.cost +
-      ' ' +
-      h(d.economy.name) +
-      '</p>' +
-      B('craft', 'Auswahl prüfen', 'Check', 'primary', ready(d, s, r) ? '' : 'disabled') +
-      '</div>',
   )
 }
 function confirmAction(title, text, act, label) {
@@ -870,22 +713,20 @@ function profile() {
     Karten: s.cards.length,
     Entdeckt: Object.keys(s.seen).length,
     Verschiedene: new Set(s.cards.map((x) => x.cardId)).size,
-    Varianten: Object.keys(s.variants).length,
+    'Entdeckte Seltenheiten': Object.keys(s.variants).length,
     'Booster geöffnet': count(s, 'open'),
     Getauscht: count(s, 'trade'),
-    Entwickelt: count(s, 'evolve'),
-    Recycelt: count(s, 'recycle'),
-    Veredelt: count(s, 'fusion'),
+    Verkauft: count(s, 'recycle'),
+    Upgrades: count(s, 'upgrade'),
   }
   const labels = {
     start: 'Start',
     trade: 'Tausch',
     open: 'Booster geöffnet',
-    evolve: 'Evolution',
-    fusion: 'Veredelung',
+    upgrade: 'Upgrade',
     daily: 'Tagesgeschenk',
     event: 'Event',
-    recycle: 'Recycling',
+    recycle: 'Verkauf',
     code: 'Gutschein',
     buy: 'Kauf',
     prepare: 'Tausch reserviert',
@@ -895,11 +736,30 @@ function profile() {
   return (
     '<div class="spread"><h1>' +
     h(s.name) +
-    '</h1>' +
+    ' <span class="score">' +
+    I('Trophy') +
+    ' ' +
+    num(score(s)) +
+    ' Punkte</span></h1>' +
     go('optionen', 'Profil bearbeiten') +
     '</div><p>Dabei seit ' +
     date(s.created) +
-    '</p><div class="grid">' +
+    '</p><details><summary>So zählt deine Sammlung</summary><p>Jedes Exemplar im Besitz zählt, auch Duplikate.</p>' +
+    tiers
+      .map(
+        (t) =>
+          '<div class="spread"><span style="color:' +
+          t.color +
+          '">' +
+          t.name +
+          '</span><b>' +
+          s.cards.filter((x) => x.variantId === t.id).length +
+          ' × ' +
+          num(t.points) +
+          '</b></div>',
+      )
+      .join('') +
+    '</details><div class="grid">' +
     Object.entries(counts)
       .map(([k, v]) => '<div class="panel spread">' + k + '<h2>' + num(v) + '</h2></div>')
       .join('') +
@@ -957,7 +817,13 @@ function settings() {
     (s.settings.still ? 'checked' : '') +
     '>Animationen reduzieren</label><label><input id="audio" type="checkbox" ' +
     (s.settings.muted ? '' : 'checked') +
-    '>Soundeffekte</label>' +
+    '>Soundeffekte</label><label><input id="music" type="checkbox" ' +
+    (s.settings.musicOff ? '' : 'checked') +
+    '>Soundtrack</label>' +
+    field(
+      'Musiklautstärke',
+      '<input id="volume" type="range" min="0" max="100" value="' + (s.settings.volume ?? 32) + '">',
+    ) +
     B('save', 'Speichern', 'Save', 'primary') +
     '</div><div class="panel stack"><h2>Spielstand</h2><p>Deine Sammlung ist an dieses Browserprofil gebunden. Beim Löschen der Websitedaten geht der Spielstand verloren.</p>' +
     '<small>Katalog v' +
@@ -999,7 +865,9 @@ async function click(act, el) {
     return show(
       '<div class="stack"><h2>' +
         h(s.name) +
-        '</h2>' +
+        ' <span class="score">' +
+        num(score(s)) +
+        ' Punkte</span></h2>' +
         Object.keys(routes).slice(4).map(nav).join('') +
         '<small>Katalog v' +
         catalog.version +
@@ -1017,7 +885,7 @@ async function click(act, el) {
         h(d.economy.name) +
         '</h2><p>' +
         h(d.economy.name) +
-        ' erhältst du für Erfolge, Events und recycelte Karten.</p>' +
+        ' erhältst du für Erfolge, Events und verkaufte Karten.</p>' +
         daily() +
         go('events', 'Eventbelohnungen') +
         go('code', 'Gutschein einlösen') +
@@ -1037,11 +905,11 @@ async function click(act, el) {
   if (type === 'open') {
     const entry = await run({ type, key })
     reveal = {
-      cards: entry.cards,
+      cards: entry.bonus ? [...entry.cards, { bonus: entry.bonus }] : entry.cards,
       index: 0,
       pack: item(d.boosters, key).name,
     }
-    return opening(item(d.boosters, key), entry.cards.length, revealView)
+    return opening(item(d.boosters, key), reveal.cards.length, revealView)
   }
   if (type === 'next' || type === 'skip') {
     reveal.index = type === 'skip' ? reveal.cards.length : reveal.index + 1
@@ -1059,60 +927,49 @@ async function click(act, el) {
   }
   if (type === 'card') return details(key)
   const x = s.cards.find((c) => c.instanceId === key)
-  if (type === 'favorite' || type === 'locked') {
+  if (type === 'inspect') return details(key, id)
+  if (type === 'favorite') {
+    const top = modal.scrollTop
     await run({ type, key })
-    return details(x.cardId, key)
+    details(x.cardId, key)
+    modal.scrollTop = top
+    return
   }
   if (type === 'confirmRecycle')
     return confirmAction(
-      'Recyceln?',
-      (copies(s, x.cardId).length === 1 ? '<b class="error">Letztes Exemplar!</b> ' : '') +
-        name(x.cardId) +
-        ' gegen ' +
-        recycling(d, x) +
-        ' ' +
-        h(d.economy.name) +
-        ' eintauschen?',
-      'recycle:' + key,
-      'Recyceln',
-    )
-  if (type === 'recipe') return choose(key, id)
-  if (type === 'craft') {
-    const ids = [...modal.querySelectorAll(':checked')].map((x) => x.value),
-      r = selection.r
-    selection.ids = ids
-    for (const i of r.ingredients)
-      check(
-        candidates(d, s, i, r.exact).filter((x) => ids.includes(x.instanceId)).length === i.quantity,
-        'Bitte genau die benötigten Exemplare wählen.',
-      )
-    const last = r.consume && r.ingredients.some((i) => copies(s, i.cardId).length === i.quantity)
-    return confirmAction(
-      'Auswahl bestätigen',
-      (last ? '<b class="error">Letztes Exemplar wird verbraucht!</b><br>' : '') +
-        r.ingredients.map((i) => i.quantity + ' × ' + name(i.cardId)).join(' + ') +
-        (r.consume ? ' verbrauchen' : ' behalten') +
+      'Karte verkaufen?',
+      name(x.cardId) +
         ' · ' +
-        r.cost +
+        tier(x.variantId).name +
+        ' für ' +
+        num(recycling(d, x)) +
         ' ' +
         h(d.economy.name) +
-        '<br>Ergebnis · ' +
-        name(r.resultCardId) +
-        ' (' +
-        h(variant(r.variantId).name) +
-        ')',
-      'finish',
-      'Bestätigen',
+        ' verkaufen?',
+      'recycle:' + key,
+      'Verkaufen',
     )
-  }
-  if (type === 'finish') {
-    const e = await run(selection)
-    reveal = { cards: [e.card], index: 0, pack: e.type === 'fusion' ? 'Veredelt' : 'Entwickelt' }
+  if (type === 'confirmUpgrade')
+    return confirmAction(
+      'Upgrade',
+      name(id) + '<br>5 × ' + tier(key).name + ' → 1 × ' + higher(key).name,
+      'upgrade:' + key + ':' + id,
+      'Upgrade bestätigen',
+    )
+  if (type === 'upgrade') {
+    const e = await run({ type, key, cardId: id })
+    reveal = { cards: [e.card], index: 0, pack: 'Upgrade' }
     return revealView()
   }
   if (type === 'redeem') {
     let hash = await coupon($('#code').value)
+    const previous = new Set(s.cards.map((c) => c.instanceId))
     await run({ type: 'code', key: hash })
+    const cards = s.cards.filter((c) => !previous.has(c.instanceId))
+    if (cards.length) {
+      reveal = { cards, index: 0, pack: 'Gutschein eingelöst' }
+      return revealView()
+    }
     return toast(
       'Eingelöst · ' +
         rewardText(d.codes.find((c) => c.codeHash === hash).rewards).replace(/&amp;/g, '&'),
@@ -1123,7 +980,12 @@ async function click(act, el) {
       type: 'profile',
       name: $('#name').value,
       avatar: $('#avatar').value,
-      settings: { still: $('#still').checked, muted: !$('#audio').checked },
+      settings: {
+        still: $('#still').checked,
+        muted: !$('#audio').checked,
+        musicOff: !$('#music').checked,
+        volume: Number($('#volume').value),
+      },
     })
     sound('reward')
     return toast('Gespeichert')
@@ -1133,11 +995,12 @@ async function click(act, el) {
   if (['daily', 'event', 'buy', 'recycle'].includes(type)) {
     let e = await run({ type, key })
     sound('reward')
+    if (type === 'recycle') details(x.cardId)
     toast(
       type === 'buy'
         ? 'Booster gekauft'
         : type === 'recycle'
-          ? 'Recycelt · +' + e.delta
+          ? 'Verkauft · +' + e.delta
           : 'Belohnung abgeholt',
     )
   }
@@ -1146,6 +1009,7 @@ function navigate() {
   route = Object.hasOwn(routes, location.hash.slice(1)) ? location.hash.slice(1) : 'start'
   modal.close()
   render()
+  $('#content').classList.add('routeIn')
   scrollTo(0, 0)
 }
 async function start() {
@@ -1154,7 +1018,7 @@ async function start() {
   db = await openDB('player')
   catalog = await load(db)
   d = catalog.data
-  s = await update(db, 'state', (current) => initialize(d, current))
+  s = await update(db, 'state', (current) => initialize(d, current, catalog.ranks))
   channel.onmessage = async () => {
     if (!busy) {
       s = await update(db, 'state')
@@ -1198,7 +1062,7 @@ async function start() {
   )
   navigate()
   setInterval(() => {
-    if (!modal.open && ['start', 'events', 'booster', 'evolution'].includes(route)) render()
+    if (!modal.open && ['start', 'events', 'booster'].includes(route)) render()
   }, 60000)
 }
 start().catch(fail)

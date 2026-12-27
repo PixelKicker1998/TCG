@@ -1,3 +1,4 @@
+import { normalize, legacyRanks } from './tiers.js'
 import { theme, prepareImage, imageURL } from './images.js'
 import { keys, check, validate, hash, assets } from './rules.js'
 export function openDB(role) {
@@ -87,26 +88,23 @@ export async function readCatalog(read, last) {
       data[k] = JSON.parse(text)
     }),
   )
-  validate(data)
+  const ranks = last?.ranks || legacyRanks(last?.data || data)
+  validate(normalize(data))
   if (last)
-    for (const c of last.data.cards) {
-      const next = data.cards.find((row) => row.id === c.id)
-      check(
-        next && c.availableVariants.every((v) => next.availableVariants.includes(v)),
-        'Kartenvariante fehlt: ' + c.name,
-      )
-    }
-  if (last)
-    for (const k of ['cards', 'boosters', 'variants'])
+    for (const k of ['cards', 'boosters'])
       for (const x of last.data[k])
         check(
           data[k].some((y) => y.id === x.id),
           'Dauerhafte ID fehlt: ' + x.id,
         )
-  return { data, version: m.contentVersion }
+  return { data, ranks, version: m.contentVersion }
 }
 export async function load(db) {
   const old = await update(db, 'catalog')
+  if (old) {
+    old.ranks ??= legacyRanks(old.data)
+    normalize(old.data)
+  }
   async function get(p) {
     const r = await fetch(p, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
     check(r.ok, 'Datei fehlt: ' + p)

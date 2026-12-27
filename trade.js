@@ -1,5 +1,7 @@
 import './peer.min.js'
-import { show } from './shared/ui.js'
+import { tier, score } from './shared/tiers.js'
+import { imageURL } from './shared/images.js'
+import { show, num, icon } from './shared/ui.js'
 import { uid, check, item, random } from './shared/rules.js'
 import { free, copies, validCard } from './shared/game.js'
 import { btn as B, esc as h, toast, $, face, options } from './shared/ui.js'
@@ -26,6 +28,19 @@ export function trade({ get, render, run }) {
   const send = (kind, data = {}) => {
     check(conn?.open, 'Verbindung verloren.')
     conn.send({ kind, mid: uid(), ...data })
+  }
+  const profile = (s) => ({
+    avatar: s.avatar || Object.keys(s.seen).at(-1) || '',
+    score: score(s),
+    count: s.cards.length,
+  })
+  function readProfile(d, m) {
+    const c = d.cards.find((x) => x.id === m.avatar)
+    return {
+      art: c ? imageURL(c.artwork) : '',
+      points: Number.isSafeInteger(m.score) ? num(m.score) : '–',
+      count: Number.isSafeInteger(m.count) ? num(m.count) : '–',
+    }
   }
   const local = () => get().s.trades[tx]
   const version = () => (host ? me.rev + ':' + other.rev : other.rev + ':' + me.rev)
@@ -89,7 +104,7 @@ export function trade({ get, render, run }) {
         clearTimeout(timer)
         const { s } = get()
         me = { rev: uid(), cards: [] }
-        send('hello', { id: s.id, name: s.name })
+        send('hello', { id: s.id, name: s.name, ...profile(s) })
         status = 'Abgleich …'
         render()
         timer = setTimeout(timeout, 15000)
@@ -142,7 +157,7 @@ export function trade({ get, render, run }) {
         !partner && m.id !== s.id && typeof m.id === 'string' && typeof m.name === 'string',
         'Andere lokale Sammlung erforderlich.',
       )
-      partner = { id: m.id, name: m.name.slice(0, 40) }
+      partner = { ...readProfile(d, m), id: m.id, name: m.name.slice(0, 40) }
       clearTimeout(timer)
       status = 'Verbunden'
       const pending = Object.values(s.trades).filter(
@@ -152,6 +167,10 @@ export function trade({ get, render, run }) {
       return
     }
     check(partner)
+    if (m.kind === 'profile') {
+      Object.assign(partner, readProfile(d, m))
+      return
+    }
     if (m.kind === 'resume') {
       const x = Object.values(s.trades).find(
         (t) => t.partner === partner.id && ['committed', 'prepared'].includes(t.status),
@@ -183,6 +202,7 @@ export function trade({ get, render, run }) {
       check(local().version === m.version, 'Angebot stimmt nicht mehr überein.')
       if (local().status === 'prepared' && ['prepared', 'committed', 'done'].includes(m.phase)) {
         await transition('trade')
+        send('profile', profile(get().s))
         sync()
       }
       if (local().status === 'committed' && ['committed', 'done'].includes(m.phase)) {
@@ -253,7 +273,7 @@ export function trade({ get, render, run }) {
           '</h2>' +
           face(get().d, c, x.variantId) +
           '<p>' +
-          h(item(get().d.variants, x.variantId).name) +
+          h(tier(x.variantId).name) +
           '</p></div>',
       )
       return
@@ -305,7 +325,7 @@ export function trade({ get, render, run }) {
         buttons('create', 'Lobby erstellen', 'Plus', 'primary') +
         '</div><div class="stack panel"><h2>Beitreten</h2><input placeholder="Lobbycode" aria-label="Lobbycode" id="lobby" inputmode="numeric" maxlength="4">' +
         buttons('join', 'Lobby beitreten', 'ArrowRight') +
-        '</div></div><p>Die Verbindung nutzt externe Signalisierung und WebRTC. Dein Gegenüber kann deine IP-Adresse sehen. Ohne zentrale Instanz ist ein Tausch nicht manipulationssicher. Manche Netzwerke benötigen einen Relay-Dienst.</p>'
+        '</div></div>'
       )
     html +=
       '<div class="spread"><h2>Lobby ' +
@@ -313,6 +333,8 @@ export function trade({ get, render, run }) {
       '</h2>' +
       buttons('close', 'Verlassen', 'X') +
       '</div>'
+    if (partner)
+      html += `<div class="partner panel group">${partner.art ? '<img src="' + h(partner.art) + '" alt="">' : icon('User', 34)}<div><small>Tauschpartner · ${partner.count} Karten</small><h2>${h(partner.name)}</h2></div><b class="score">${icon('Trophy', 16)} ${partner.points} Punkte</b></div>`
     if (!other || local()) return html
     const offer = (title, o, yes) =>
       '<div class="panel stack"><b>' +
@@ -325,7 +347,7 @@ export function trade({ get, render, run }) {
       (o.cards
         .map((x, i) => {
           const c = item(d.cards, x.cardId),
-            v = item(d.variants, x.variantId)
+            v = tier(x.variantId)
           return buttons(
             'see:' + (o === me ? 'me' : 'partner') + '-' + i,
             face(d, c, x.variantId) +

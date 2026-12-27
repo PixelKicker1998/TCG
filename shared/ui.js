@@ -1,6 +1,8 @@
 import { imageURL } from './images.js'
 import { icons } from './icons.js'
-import { item, validPath } from './rules.js'
+import { tier } from './tiers.js'
+import { frame } from './frames.js'
+import { validPath } from './rules.js'
 export const $ = (s) => document.querySelector(s)
 export const esc = (x) =>
   String(x ?? '')
@@ -103,8 +105,7 @@ export function hook(click) {
 export const art = (p) => (validPath(p) ? imageURL(p) : '')
 export const numberLabel = (c) => '#' + String(c.collectionOrder).padStart(3, '0')
 export function face(d, c, variant, known = true, src = art) {
-  const r = item(d.rarities, c.rarityId),
-    v = item(d.variants, variant || c.availableVariants[0])
+  const r = tier(variant || c.minimum || 'common')
   if (!known)
     return (
       '<div class="card hiddenCard">' +
@@ -113,40 +114,14 @@ export function face(d, c, variant, known = true, src = art) {
         : logo) +
       '<span>' +
       numberLabel(c) +
-      (d.config.showRarity ? ' · ' + esc(r.name) : '') +
-      (d.config.showStage ? ' · Stufe ' + c.stage : '') +
       '</span></div>'
     )
-  const full = c.full
-  return (
-    '<div class="card ' +
-    (full ? 'full ' : '') +
-    (r.effect === 'glow' ? 'glow ' : '') +
-    '" style="--rare:' +
-    esc(r.color) +
-    ';--variant:' +
-    esc(v.color) +
-    ';--strength:' +
-    Number(v.intensity) / 100 +
-    ';--edge:' +
-    (r.frame === 'solid' ? 'solid' : 'double') +
-    '"><img alt="' +
-    esc(c.name) +
-    '" src="' +
-    src(v.artwork || c.artwork) +
-    '">' +
-    (full
-      ? ''
-      : '<div class="lineframe"></div><span class="cardname" style="font-size:' +
-        Math.min(9.6, 159 / Math.max(1, c.name.length)) +
-        'cqw">' +
-        esc(c.name) +
-        '</span><span class="rarity"><i></i>' +
-        esc(r.name) +
-        '</span>') +
-    (v.effect && v.effect !== 'none' ? '<div class="foil ' + esc(v.effect) + '"></div>' : '') +
-    '</div>'
-  )
+  return `<div class="card framed ${r.id} ${c.full ? 'full' : ''}" style="--rare:${r.color}">
+    <img alt="${esc(c.name)}" src="${src(c.artwork)}">
+    ${r.id === 'holographic' ? '<div class="foil"></div>' : ''}
+    ${frame(r.id)}
+    ${c.full ? '' : `<span class="cardname" style="font-size:${Math.min(9.3, 143 / Math.max(1, c.name.length))}cqw">${esc(c.name)}</span><span class="rarity">${r.name}</span>`}
+  </div>`
 }
 export function fail(e) {
   $('#app').innerHTML =

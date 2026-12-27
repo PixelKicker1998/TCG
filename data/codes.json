@@ -34,5 +34,20 @@
         "quantity": 1
       }
     ]
+  },
+  {
+    "id": "codes-fdb90cf7",
+    "rewards": [
+      {
+        "type": "card",
+        "quantity": 1,
+        "cardId": "c5",
+        "variantId": "v3"
+      }
+    ],
+    "enabled": true,
+    "start": "2026-12-26T17:41:00.000Z",
+    "end": "2027-01-08T17:41:00.000Z",
+    "codeHash": "ddc4b375c9e4ff48a3d30b5682abd854e03c086982563cccfcb8b464228f1ffc"
   }
 ]

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "contentVersion": 1,
-  "updatedAt": "2026-12-27T17:10:01.379Z",
+  "contentVersion": 2,
+  "updatedAt": "2026-12-27T17:41:26.520Z",
   "hashes": {
     "cards": "7efade7fd2894758b4c485175121388cb57bdc7d133f2837a1c218deda0c91f5",
     "boosters": "0d27fd68a1d3c9e672c220a6eb78100c4ff449a92fe2bfaf5387ce2ce4d8be81",
@@ -11,7 +11,7 @@
     "evolutions": "1a464ea41bd5693203c1f677a9272d0f7033905fb606c013a08b5d71c348a735",
     "variants": "343f847d754ddf4b2c05916858db8e16c5fcd0d04f5f9756ee87325aa8bdd9b5",
     "events": "bf764682e9a5991c111342cb8dca8e1c7b736f154841493102fca8cea0fbc324",
-    "codes": "184f6aa7ae180cb0cd12cf46695bf0880aef2882876a23744f32af57fd6e36d3",
+    "codes": "f17e7c774337ebfdc479f8326b82b022d48ee96f822b7bb41f71ebfcc9bf703d",
     "achievements": "e658a9ae7e5449506cd33fbc6a7e1a4719ccd1c5c5880cccc5870aae5d4da14d",
     "economy": "1f76bb3f798263ddc1824e36a4a5601e9d64215d9d1693c0d36a51620ca509b1",
     "config": "fb133c1184d6201abec45fc1ea9c0c439de5fc5aa9ba6d7913ce2d4a550a4146"

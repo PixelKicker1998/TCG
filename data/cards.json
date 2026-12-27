@@ -188,5 +188,195 @@
     "full": false,
     "transparent": false,
     "silhouette": ""
+  },
+  {
+    "id": "cards-47b45a3a",
+    "name": "Kamerad der Freibeuter",
+    "status": "published",
+    "collectionOrder": 11,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/c2e1ee57905dd148198b8fc19f39ac71.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-0ac66624-6",
+    "name": "Beute in der Schädelgrotte",
+    "status": "published",
+    "collectionOrder": 12,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/4dc2de3c0b1a5345d71add3804cadd97.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-c275ba64-1",
+    "name": "Hafen-Halunke",
+    "status": "published",
+    "collectionOrder": 13,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/ca5ffe4fc690496c95189958faa22880.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-bb1238ca-3",
+    "name": "Angriff der Freibeuter",
+    "status": "published",
+    "collectionOrder": 14,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/30f2520ff74ef91bf379e613ffbbd465.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-95e36915-4",
+    "name": "Kapitän der Smaragdflotte",
+    "status": "published",
+    "collectionOrder": 15,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "epic",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/8c9925df3baa5093505986ba3b02945e.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-8dceab88-f",
+    "name": "König der Freibeuter",
+    "status": "published",
+    "collectionOrder": 16,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "legendary",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/14a8dcc822df3018a977834773e31d8a.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-08a5bacc-9",
+    "name": "Seelen-Laterne",
+    "status": "published",
+    "collectionOrder": 17,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/65fd851279c33af45a202152a8dfb47e.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-1d44fb2a-b",
+    "name": "Kartograph",
+    "status": "published",
+    "collectionOrder": 18,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/dae59f71942e20d32731606f1078be65.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-3a08c0af-8",
+    "name": "Pakt mit dem Kraken",
+    "status": "published",
+    "collectionOrder": 19,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/b634bb0855e4e7238ff923e67be88432.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-71a42fd4-8",
+    "name": "Steuermann",
+    "status": "published",
+    "collectionOrder": 20,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-69ce28ef"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/3e9b7ad2ecaeddc7b8a50618d0302200.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
   }
 ]

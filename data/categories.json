@@ -5,5 +5,12 @@
     "color": "#ecc46c",
     "artwork": "assets/1bc80ade1e10200e8495e20586be609c.dta",
     "archived": false
+  },
+  {
+    "id": "categories-69ce28ef",
+    "name": "Freibeuter der Smaragdküste",
+    "color": "#669c35",
+    "artwork": "assets/8a657b711ca3dd67d381106ff9a41478.dta",
+    "archived": false
   }
 ]

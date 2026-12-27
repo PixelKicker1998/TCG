@@ -33,5 +33,30 @@
     "start": "",
     "end": "",
     "event": ""
+  },
+  {
+    "id": "boosters-10be4138",
+    "name": "Freibeuter der Smaragdküste",
+    "special": false,
+    "price": 200,
+    "size": 3,
+    "bonus": 70,
+    "editions": [
+      "editions-9e95d576"
+    ],
+    "tags": [
+      "categories-69ce28ef"
+    ],
+    "include": [],
+    "exclude": [],
+    "guaranteed": [],
+    "duplicates": true,
+    "enabled": true,
+    "description": "",
+    "artwork": "assets/12c3d0fade8339e7cc1508bfba57e76c.dta",
+    "protection": false,
+    "start": "",
+    "end": "",
+    "event": ""
   }
 ]

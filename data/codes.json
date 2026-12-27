@@ -71,5 +71,18 @@
     "start": "",
     "end": "",
     "codeHash": "bb42288c9245a4d1fe7f8ac53ce6967e90bd2e24e7e6d41ca90a05eac6d723ed"
+  },
+  {
+    "rewards": [
+      {
+        "type": "currency",
+        "quantity": 300
+      }
+    ],
+    "enabled": true,
+    "id": "codes-c89c4c64",
+    "start": "",
+    "end": "",
+    "codeHash": "e395ea8066cd12eba203462e78f7ddea5ca90554bae0c426ea1d246c40e833d2"
   }
 ]

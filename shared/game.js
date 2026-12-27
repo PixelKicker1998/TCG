@@ -1,5 +1,5 @@
 import { item, uid, check, draw, prepare, number, active } from './rules.js'
-import { tier, higher, score } from './tiers.js'
+import { tier, higher, score, regular } from './tiers.js'
 export const free = (x) => !x.favorite && !x.reserved
 export const copies = (s, id) =>
   s.cards
@@ -14,6 +14,48 @@ export function saleOptions(stack) {
 }
 export function upgradeOptions(stack, id) {
   return higher(id) ? stack.filter((c) => c.variantId === id && free(c)) : []
+}
+// Carry newly created cards into the next rank before consuming originals.
+// Only actual inventory changes are persisted, including for multi-level upgrades.
+export function upgradePlan(s) {
+  const stacks = new Map(),
+    inputs = [],
+    outputs = [],
+    steps = []
+  for (const c of s.cards) {
+    if (!free(c) || !higher(c.variantId)) continue
+    if (!stacks.has(c.cardId))
+      stacks.set(
+        c.cardId,
+        regular.map(() => []),
+      )
+    stacks.get(c.cardId)[tier(c.variantId).order].push(c)
+  }
+  let quantity = 0
+  for (const [cardId, stack] of stacks) {
+    let carry = 0
+    for (const level of regular) {
+      const originals = stack[level.order]
+      const n = higher(level.id) ? Math.floor((originals.length + carry) / 5) : 0
+      if (n) {
+        quantity += n
+        steps.push({ cardId, from: level.id, to: higher(level.id).id, quantity: n })
+        for (let i = 0; i < 5 * n - carry; i++) inputs.push(originals[i])
+      }
+      for (let i = 5 * n; i < carry; i++) outputs.push({ cardId, variantId: level.id })
+      carry = n
+    }
+  }
+  return { inputs, outputs, steps, quantity }
+}
+export function saleEnd(d, b) {
+  const event = b.event && item(d.events, b.event)
+  return Math.min(...[b.end, event?.end].filter(Boolean).map(Date.parse))
+}
+export function packsToOpen(d, s, key) {
+  return d.boosters
+    .filter((b) => (!key || b.id === key) && s.packs[b.id] > 0)
+    .map((b) => ({ b, quantity: s.packs[b.id] }))
 }
 export const day = (now = Date.now()) => Math.floor(now / 86400000)
 export function initial(d) {
@@ -117,6 +159,7 @@ export function verify(d, s, ranks) {
     )
     for (const c of [...(h.cards ?? []), ...(h.inputs ?? []), ...(h.card ? [h.card] : [])])
       validCard(d, c)
+    if (h.quantity !== undefined) number(h.quantity, 1, Number.MAX_SAFE_INTEGER)
     if (h.type === 'upgrade' || h.type === 'evolve' || h.type === 'fusion')
       check(h.card && s.seen[h.card.cardId], 'Ergebnis fehlt')
   }
@@ -173,7 +216,8 @@ function add(d, s, row, source) {
     favorite: false,
   }
   validCard(d, c)
-  check(!s.cards.some((x) => x.instanceId === c.instanceId), 'Exemplar schon vorhanden')
+  if (row.instanceId)
+    check(!s.cards.some((x) => x.instanceId === c.instanceId), 'Exemplar schon vorhanden')
   s.cards.push(c)
   s.seen[c.cardId] ??= c.obtainedAt
   s.variants[c.variantId] ??= c.obtainedAt
@@ -209,7 +253,8 @@ export function recycling(d, x, t) {
       .reduce((n, e) => n * e.multiplier, 1)
   )
 }
-export const count = (s, type) => s.history.filter((x) => x.type === type).length
+export const count = (s, type) =>
+  s.history.reduce((total, x) => total + (x.type === type ? (x.quantity ?? 1) : 0), 0)
 export function progress(d, s, x) {
   const m = x.metric
   if (m === 'score') return score(s)
@@ -275,26 +320,50 @@ export function apply(d, s, a, t = Date.now()) {
     )
   const remove = (ids) => (s.cards = s.cards.filter((c) => !ids.includes(c.instanceId)))
   switch (type) {
-    case 'buy':
-    case 'open': {
-      let b = effective(d, item(d.boosters, key), t)
-      if (type === 'buy') {
-        check(available(d, b, t) && s.balance >= b.price, 'Nicht verfügbar oder Guthaben zu gering.')
-        s.balance -= b.price
-        s.packs[key] = (s.packs[key] || 0) + 1
-      } else {
-        check(s.packs[key] > 0, 'Kein Booster vorhanden.')
-        entry.bonus = b.bonus
-        s.balance += entry.bonus
-        s.packs[key]--
-        entry.cards = draw(
-          prepare(d, b),
-          s.cards.map((x) => x.cardId),
-        ).map((row) => {
-          const fresh = !s.seen[row.cardId]
-          return { ...add(d, s, row, type), fresh }
-        })
+    case 'buy': {
+      const b = effective(d, item(d.boosters, key), t)
+      const n = a.quantity === undefined ? 1 : a.quantity
+      number(n, 1)
+      check(available(d, b, t), 'Dieses Angebot ist abgelaufen.')
+      check(
+        a.price === undefined || a.price === b.price,
+        'Der Preis hat sich geändert. Bitte den Kauf erneut prüfen.',
+      )
+      check(s.balance >= n * b.price, 'Guthaben zu gering.')
+      const total = (s.packs[key] || 0) + n
+      number(total)
+      entry.quantity = n
+      s.balance -= n * b.price
+      s.packs[key] = total
+      break
+    }
+    case 'open':
+    case 'openAll': {
+      const groups =
+        type === 'open' ? [{ b: item(d.boosters, key), quantity: 1 }] : packsToOpen(d, s, key)
+      check(
+        groups.length && groups.every(({ b, quantity }) => s.packs[b.id] >= quantity),
+        'Kein Booster vorhanden.',
+      )
+      const packs = groups.map(({ b, quantity }) => ({ plan: prepare(d, b), quantity }))
+      entry.type = 'open'
+      entry.quantity = groups.reduce((n, g) => n + g.quantity, 0)
+      entry.packs = Object.fromEntries(groups.map(({ b, quantity }) => [b.id, quantity]))
+      entry.bonus = groups.reduce((n, g) => n + g.quantity * g.b.bonus, 0)
+      number(s.balance + entry.bonus)
+      const owned = new Set(s.cards.map((c) => c.cardId))
+      entry.cards = []
+      for (const { plan, quantity } of packs) {
+        s.packs[plan.b.id] -= quantity
+        for (let i = 0; i < quantity; i++) {
+          for (const row of draw(plan, owned)) {
+            const fresh = !s.seen[row.cardId]
+            owned.add(row.cardId)
+            entry.cards.push({ ...add(d, s, row, 'open'), fresh })
+          }
+        }
       }
+      s.balance += entry.bonus
       break
     }
     case 'favorite': {
@@ -312,6 +381,18 @@ export function apply(d, s, a, t = Date.now()) {
       entry.card = c
       s.balance += recycling(d, c, t)
       remove([key])
+      break
+    }
+    case 'upgradeAll': {
+      const plan = upgradePlan(s)
+      check(plan.quantity, 'Keine Upgrades möglich.')
+      const consumed = new Set(plan.inputs.map((c) => c.instanceId))
+      s.cards = s.cards.filter((c) => !consumed.has(c.instanceId))
+      entry.type = 'upgrade'
+      entry.quantity = plan.quantity
+      entry.inputs = plan.inputs
+      entry.cards = plan.outputs.map((row) => ({ ...add(d, s, row, 'upgrade') }))
+      entry.card = entry.cards.at(-1)
       break
     }
     case 'upgrade': {

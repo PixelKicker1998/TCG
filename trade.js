@@ -23,6 +23,8 @@ export function trade({ get, render, run }) {
     sharing,
     filter = '',
     timer,
+    lastCode = '',
+    lobbyReady = false,
     serial = Promise.resolve()
   const seen = new Set()
   const send = (kind, data = {}) => {
@@ -50,6 +52,7 @@ export function trade({ get, render, run }) {
     B('tradeUI:' + id, title, icon, cls, off ? 'disabled' : '')
   function close(msg = '') {
     clearTimeout(timer)
+    lobbyReady = false
     const old = peer
     peer = conn = partner = lobby = me = other = tx = null
     myYes = theirYes = sharing = false
@@ -65,49 +68,139 @@ export function trade({ get, render, run }) {
   function connect(code, retry = 0) {
     close()
     host = !code
+    lastCode = code || ''
     lobby = code || String(1000 + Math.floor(random() * 9000))
-    const { namespace, ...config } = get().d.config.peer
-    const { iceServers, ...server } = config
-    status = 'Verbindung wird aufgebaut …'
-    render()
-    let prefix = namespace + '-',
-      p = (peer = new Peer(prefix + (host ? lobby : uid()), {
-        ...server,
-        debug: 0,
-        config: { iceServers },
-      }))
-    const timeout = () => {
-      if (peer === p) close('Zeitüberschreitung. Bitte Lobby oder Netzwerk prüfen.')
+    if (!navigator.onLine) return close('Du bist offline. Prüfe deine Internetverbindung.')
+    const { namespace, iceServers, ...server } = get().d.config.peer
+    // Keep custom ICE servers untouched. The initial Dentara catalog replaced
+    // PeerJS's complete default list with just one STUN server.
+    const standard =
+      server.host === '0.peerjs.com' &&
+      iceServers.length === 1 &&
+      iceServers[0].urls === 'stun:stun.l.google.com:19302'
+    const prefix = namespace + '-'
+    const p = (peer = new Peer(prefix + (host ? lobby : uid()), {
+      ...server,
+      debug: 0,
+      ...(standard ? {} : { config: { iceServers } }),
+    }))
+    let joining = 0,
+      recoveries = 0
+    function phase(text) {
+      status = text
+      render()
     }
-    timer = setTimeout(timeout, 20000)
+    function deadline(ms, task) {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (peer === p) task()
+      }, ms)
+    }
+    function restoreLobby() {
+      if (peer !== p || conn?.open) return
+      if (!navigator.onLine) return close('Verbindung unterbrochen. Bitte wieder online gehen.')
+      if (++recoveries > 1 || p.destroyed || !lobbyReady)
+        return close('Tauschdienst nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.')
+      phase('Verbindung zum Tauschdienst wird wiederhergestellt …')
+      deadline(1200, () => {
+        if (p.destroyed || !p.disconnected) return close('Verbindung verloren. Bitte erneut versuchen.')
+        p.reconnect()
+        deadline(12000, () => close('Tauschdienst antwortet nicht. Bitte erneut versuchen.'))
+      })
+    }
+    function waiting() {
+      clearTimeout(timer)
+      phase('Warte auf Mitspieler …')
+    }
+    function dial() {
+      if (peer !== p || !p.open) return
+      joining++
+      phase(joining === 1 ? 'Suche Lobby …' : 'Zweiter Verbindungsversuch …')
+      const c = p.connect(prefix + code, { reliable: true, serialization: 'json' })
+      if (!c) return close('Lobby konnte nicht erreicht werden. Bitte erneut versuchen.')
+      bind(c)
+    }
+    function release() {
+      const old = conn
+      conn = null
+      clearTimeout(timer)
+      old?.close()
+    }
+    function failed(reason) {
+      if (peer !== p) return
+      if (partner || tx)
+        return close(reason + ' Für offene Vorgänge erneut mit derselben Person verbinden.')
+      release()
+      if (host) {
+        if (!p.open) return restoreLobby()
+        return phase('Verbindung fehlgeschlagen. Die Lobby bleibt offen. Bitte erneut beitreten.')
+      }
+      if (joining === 1 && p.open) {
+        phase('Erster Versuch fehlgeschlagen. Verbinde erneut …')
+        deadline(1200, dial)
+      } else close(reason)
+    }
+    const blocked =
+      'Keine Verbindung zwischen den Geräten. Beide Apps offen lassen und gegebenenfalls ein anderes WLAN oder Mobilfunk ausprobieren.'
+    phase('Verbinde mit dem Tauschdienst …')
+    deadline(18000, () => close('Tauschdienst antwortet nicht. Bitte die Internetverbindung prüfen.'))
     p.on('error', (e) => {
       if (peer !== p) return
-      if (host && e.type === 'unavailable-id' && retry < 6) return connect(null, retry + 1)
-      close('Lobby nicht erreichbar. Code, Signalisierung und Netzwerk prüfen.')
+      if (host && e.type === 'unavailable-id' && !lobbyReady && retry < 6)
+        return connect(null, retry + 1)
+      if (e.type === 'peer-unavailable')
+        return failed('Lobby nicht gefunden. Prüfe den Code und ob die andere Person noch wartet.')
+      if (['network', 'socket-closed', 'socket-error', 'disconnected'].includes(e.type)) {
+        // PeerJS emits "network" before "disconnected". An established data
+        // channel can continue independently of the signaling socket.
+        if (conn?.open || e.type === 'network') return
+        return close('Tauschdienst nicht erreichbar. Bitte Netzwerk prüfen.')
+      }
+      if (e.type === 'webrtc' && conn && !conn.open) return failed(blocked)
+      close(
+        e.type === 'browser-incompatible'
+          ? 'Dieser Browser unterstützt den Kartentausch nicht.'
+          : 'Tauschdienst meldet einen Fehler (' + e.type + '). Bitte erneut versuchen.',
+      )
+    })
+    p.on('disconnected', () => {
+      if (peer !== p || conn?.open) return
+      release()
+      restoreLobby()
     })
     p.on('open', () => {
       if (peer !== p) return
-      if (host) {
-        clearTimeout(timer)
-        status = 'Warte auf Mitspieler …'
-        render()
-      } else bind(p.connect(prefix + code, { reliable: true, serialization: 'json' }))
+      lobbyReady = true
+      if (host) waiting()
+      else dial()
     })
     p.on('connection', (c) => {
-      if (peer !== p || conn || !host) return c.close()
+      if (peer !== p || !host) return c.close()
+      if (conn) {
+        if (conn.open || c.peer !== conn.peer) return c.close()
+        release()
+      }
       bind(c)
     })
     function bind(c) {
       conn = c
+      // An incoming offer can arrive without a working ICE route. Both
+      // parties must leave this phase even if the browser reports no error.
+      deadline(host ? 16000 : 18000, () => failed(blocked))
+      if (host) phase('Beitritt erkannt. Verbinde Geräte …')
+      c.peerConnection?.addEventListener('iceconnectionstatechange', () => {
+        if (conn !== c || c.open) return
+        const state = c.peerConnection?.iceConnectionState
+        if (state === 'checking') phase('Lobby gefunden. Verbinde Geräte …')
+        if (state === 'failed') failed(blocked)
+      })
       c.on('open', () => {
         if (conn !== c) return
-        clearTimeout(timer)
         const { s } = get()
         me = { rev: uid(), cards: [] }
         send('hello', { id: s.id, name: s.name, ...profile(s) })
-        status = 'Abgleich …'
-        render()
-        timer = setTimeout(timeout, 15000)
+        phase('Profile werden abgeglichen …')
+        deadline(15000, () => failed('Profilabgleich fehlgeschlagen. Bitte beide Apps aktualisieren.'))
       })
       c.on('data', (msg) => {
         serial = serial
@@ -122,11 +215,12 @@ export function trade({ get, render, run }) {
           })
       })
       c.on('error', (e) => {
-        if (conn === c) fail(e)
+        if (conn !== c) return
+        if (!partner) return failed(blocked)
+        fail(e)
       })
       c.on('close', () => {
-        if (conn === c)
-          close('Verbindung getrennt. Für offene Vorgänge erneut mit derselben Person verbinden.')
+        if (conn === c) failed(partner ? 'Verbindung getrennt.' : blocked)
       })
     }
   }
@@ -158,7 +252,6 @@ export function trade({ get, render, run }) {
         'Andere lokale Sammlung erforderlich.',
       )
       partner = { ...readProfile(d, m), id: m.id, name: m.name.slice(0, 40) }
-      clearTimeout(timer)
       status = 'Verbunden'
       const pending = Object.values(s.trades).filter(
         (t) => t.partner === m.id && ['committed', 'prepared'].includes(t.status),
@@ -172,6 +265,7 @@ export function trade({ get, render, run }) {
       return
     }
     if (m.kind === 'resume') {
+      clearTimeout(timer)
       const x = Object.values(s.trades).find(
         (t) => t.partner === partner.id && ['committed', 'prepared'].includes(t.status),
       )
@@ -323,13 +417,15 @@ export function trade({ get, render, run }) {
         html +
         '<div class="cols"><div class="panel stack"><h2>Neue Lobby</h2><p>Teile deinen vierstelligen Code mit einer vertrauten Person.</p>' +
         buttons('create', 'Lobby erstellen', 'Plus', 'primary') +
-        '</div><div class="stack panel"><h2>Beitreten</h2><input placeholder="Lobbycode" aria-label="Lobbycode" id="lobby" inputmode="numeric" maxlength="4">' +
+        '</div><div class="stack panel"><h2>Beitreten</h2><input placeholder="Lobbycode" aria-label="Lobbycode" id="lobby" inputmode="numeric" enterkeyhint="go" maxlength="4" autocomplete="off" value="' +
+        h(lastCode) +
+        '">' +
         buttons('join', 'Lobby beitreten', 'ArrowRight') +
         '</div></div>'
       )
     html +=
-      '<div class="spread"><h2>Lobby ' +
-      h(lobby) +
+      '<div class="spread"><h2>' +
+      (lobbyReady ? 'Lobby ' + h(lobby) : 'Kartentausch') +
       '</h2>' +
       buttons('close', 'Verlassen', 'X') +
       '</div>'
@@ -409,5 +505,5 @@ export function trade({ get, render, run }) {
       '</div>'
     )
   }
-  return { click, view, close }
+  return { click, view, close, active: () => !!peer }
 }

@@ -1,3 +1,13 @@
+import {
+  purchase,
+  confirmPacks,
+  confirmUpgrades,
+  timer,
+  tickTimers,
+  cardCount,
+  upgradeCount,
+} from './batches.js'
+import { upgradePlan } from './shared/game.js'
 import { imageURL } from './shared/images.js'
 import { opening } from './shared/opening.js'
 import { installSfx, mute, sound } from './shared/sound.js'
@@ -189,8 +199,7 @@ function stats(list = visible()) {
     .join('')
 }
 function home() {
-  const b =
-      d.boosters.find((x) => s.packs[x.id]) || d.boosters.find((x) => available(d, x)) || d.boosters[0],
+  const b = d.boosters.find((x) => s.packs[x.id]) || d.boosters.find((x) => available(d, x)),
     n = (b && s.packs[b.id]) || 0
   if (!b)
     return (
@@ -248,7 +257,9 @@ function home() {
     h(b.name) +
     '</h1><p>' +
     h(b.description) +
-    '</p><div class="row">' +
+    '</p>' +
+    timer(d, b) +
+    '<div class="row">' +
     (n
       ? B('open:' + b.id, 'Booster öffnen <span>' + n + '</span>', 'Layers', 'primary')
       : B('go:booster', 'Booster auswählen', 'Layers', 'primary')) +
@@ -310,7 +321,9 @@ function shop() {
   return (
     '<div class="spread"><h1>Booster</h1><span class="gold">' +
     totalPacks() +
-    ' ungeöffnet</span></div><div class="grid shop">' +
+    ' ungeöffnet</span>' +
+    (totalPacks() ? B('confirmAll', 'Alle öffnen · ' + num(totalPacks()), 'Layers', 'primary') : '') +
+    '</div><div class="grid shop">' +
     d.boosters
       .filter((b) => available(d, b) || s.packs[b.id])
       .map((base) => {
@@ -322,13 +335,16 @@ function shop() {
           '"><h2>' +
           h(b.name) +
           '</h2><p>' +
-          b.size +
-          ' Karten' +
+          cardCount(b.size) +
           (b.special ? ' · inkl. Holographic' : '') +
           (b.bonus ? ' · +' + num(b.bonus) + ' ' + h(d.economy.name) : '') +
           '</p>' +
+          timer(d, b) +
           B('odds:' + b.id, 'Inhalt & Chancen', 'CircleHelp', 'link') +
           B('open:' + b.id, 'Öffnen (' + n + ')', 'Layers', 'primary', n ? '' : 'disabled') +
+          (n > 1
+            ? B('confirmAll:' + b.id, 'Alle ' + num(n) + ' dieses Typs öffnen', 'Package', 'link')
+            : '') +
           (available(d, b)
             ? B(
                 'confirmBuy:' + b.id,
@@ -347,7 +363,7 @@ function shop() {
 }
 function odds(b) {
   const list = pool(d, b)
-  show(`<div class="stack"><h2>${h(b.name)}</h2><p>${h(b.description)}</p>
+  show(`<div class="stack"><h2>${h(b.name)}</h2>${timer(d, b)}<p>${h(b.description)}</p>
     <b>${list.length} mögliche Motive</b>
     <p>${b.special ? 'Mindestens eine Holographic ist garantiert. ' : ''}${b.bonus ? 'Zusätzlich ' + num(b.bonus) + ' ' + h(d.economy.name) + '. ' : ''}
     ${b.protection ? 'Neue Karten werden bevorzugt. ' : ''}${b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.'}</p>
@@ -386,6 +402,25 @@ function revealFace(c) {
   return `<div class="card framed money full" style="--rare:#ffd064">${frame('legendary')}<div>${coin()}</div><strong>+${num(c.bonus)}</strong><span>${h(d.economy.name)}</span></div>`
 }
 const revealName = (c) => (c.bonus ? 'Geldbonus' : h(tier(c.variantId).name))
+function batchResults(entry, title) {
+  const groups = new Map()
+  for (const card of entry.cards) {
+    const key = card.cardId + ':' + card.variantId
+    if (!groups.has(key)) groups.set(key, { ...card, amount: 0 })
+    groups.get(key).amount++
+  }
+  const cards = [...groups.values()].sort((a, b) => tier(b.variantId).order - tier(a.variantId).order)
+  if (entry.bonus) cards.push({ bonus: entry.bonus })
+  reveal = {
+    cards,
+    index: cards.length,
+    pack: title,
+    summary:
+      cardCount(entry.cards.length) +
+      (entry.bonus ? ' · +' + num(entry.bonus) + ' ' + d.economy.name : ''),
+  }
+  revealView()
+}
 function revealView() {
   const { cards, index, pack } = reveal,
     all = index >= cards.length,
@@ -398,13 +433,15 @@ function revealView() {
       h(pack) +
       '</h2>' +
       (all
-        ? '<div class="cards">' +
+        ? (reveal.summary ? '<b class="gold">' + h(reveal.summary) + '</b>' : '') +
+          '<div class="cards">' +
           cards
             .map(
               (c) =>
                 '<div>' +
                 revealFace(c) +
                 '<small>' +
+                (c.amount > 1 ? num(c.amount) + ' × ' : '') +
                 (c.fresh ? 'Neu · ' : '') +
                 revealName(c) +
                 '</small></div>',
@@ -444,10 +481,19 @@ const select = (key, rows, label) =>
   options(rows, filters[key], label) +
   '</select>'
 function album() {
+  const upgrades = upgradePlan(s).quantity
   return (
     '<div class="spread"><h1>Sammelalbum</h1>' +
+    '<div class="row">' +
+    B(
+      'confirmUpgrades',
+      'Alle Upgrades · ' + num(upgrades),
+      'Sparkles',
+      upgrades ? 'primary' : '',
+      upgrades ? '' : 'disabled',
+    ) +
     B('list', filters.list ? 'Raster' : 'Liste', filters.list ? 'LayoutGrid' : 'List') +
-    '</div><div id="progress" class="cols"></div><div id="filters" class="stack"><div class="row"><input data-filter="query" type="search" aria-label="Karten suchen" placeholder="Karten suchen …" value="' +
+    '</div></div><div id="progress" class="cols"></div><div id="filters" class="stack"><div class="row"><input data-filter="query" type="search" aria-label="Karten suchen" placeholder="Karten suchen …" value="' +
     h(filters.query) +
     '">' +
     select(
@@ -791,14 +837,17 @@ function profile() {
           date(e.time) +
           ' · ' +
           labels[e.type] +
+          (e.quantity > 1 ? ' × ' + num(e.quantity) : '') +
           ' ' +
           (e.delta > 0 ? '+' : '') +
           (e.delta || '') +
           ' ' +
-          (e.cards || [e.card])
-            .filter(Boolean)
-            .map((c) => name(c.cardId))
-            .join(', ') +
+          (e.cards?.length > 10
+            ? cardCount(e.cards.length)
+            : (e.cards || [e.card])
+                .filter(Boolean)
+                .map((c) => name(c.cardId))
+                .join(', ')) +
           '</p>',
       )
       .join('') +
@@ -893,14 +942,25 @@ async function click(act, el) {
         '</div>',
     )
   if (type === 'odds') return odds(effective(d, item(d.boosters, key)))
-  if (type === 'confirmBuy') {
-    const b = effective(d, item(d.boosters, key))
-    return confirmAction(
-      h(b.name),
-      b.price + ' ' + h(d.economy.name) + ' für ' + b.size + ' Karten?',
-      'buy:' + key,
-      'Kaufen',
-    )
+  if (type === 'confirmBuy') return purchase(d, s, key)
+  if (type === 'buy') {
+    const quantity = $('#buyQty').valueAsNumber,
+      price = Number(modal.querySelector('[data-purchase]').dataset.price)
+    const result = await run({ type, key, quantity, price })
+    sound('reward')
+    return toast(num(result.quantity) + ' Booster gekauft')
+  }
+  if (type === 'confirmAll') return confirmPacks(d, s, key)
+  if (type === 'openAll') {
+    const entry = await run({ type, key })
+    const first = item(d.boosters, Object.keys(entry.packs)[0])
+    const title = num(entry.quantity) + ' Booster geöffnet'
+    return opening({ ...first, name: title }, entry.cards.length, () => batchResults(entry, title))
+  }
+  if (type === 'confirmUpgrades') return confirmUpgrades(d, s)
+  if (type === 'upgradeAll') {
+    const entry = await run({ type })
+    return batchResults(entry, upgradeCount(entry.quantity) + ' abgeschlossen')
   }
   if (type === 'open') {
     const entry = await run({ type, key })
@@ -992,17 +1052,11 @@ async function click(act, el) {
   }
 
   if (type === 'refresh') return location.reload()
-  if (['daily', 'event', 'buy', 'recycle'].includes(type)) {
+  if (['daily', 'event', 'recycle'].includes(type)) {
     let e = await run({ type, key })
     sound('reward')
     if (type === 'recycle') details(x.cardId)
-    toast(
-      type === 'buy'
-        ? 'Booster gekauft'
-        : type === 'recycle'
-          ? 'Verkauft · +' + e.delta
-          : 'Belohnung abgeholt',
-    )
+    toast(type === 'recycle' ? 'Verkauft · +' + e.delta : 'Belohnung abgeholt')
   }
 }
 function navigate() {
@@ -1031,6 +1085,7 @@ async function start() {
     if (!modal.open && route !== 'optionen') render()
   }
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'lobby') $('button[data-act="tradeUI:join"]').click()
     if (e.key === 'Enter' && e.target.id === 'code') $('button[data-act=redeem]').click()
   })
   let startTouch
@@ -1061,6 +1116,14 @@ async function start() {
     { passive: false },
   )
   navigate()
+  const tick = () =>
+    tickTimers(d, () => {
+      if (['start', 'booster'].includes(route)) render()
+    })
+  setInterval(tick, 1000)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) tick()
+  })
   setInterval(() => {
     if (!modal.open && ['start', 'events', 'booster'].includes(route)) render()
   }, 60000)

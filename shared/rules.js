@@ -86,7 +86,10 @@ export function draw({ b, eligible, fixed, odds, holo }, owned = [], rng = rando
   function choose(pool) {
     let opts = b.duplicates ? pool : pool.filter((c) => !selected.includes(c))
     if (b.protection) {
-      const fresh = opts.filter((x) => !owned.includes(x.id) && !selected.includes(x))
+      const fresh = opts.filter(
+        (x) =>
+          !(owned instanceof Set ? owned.has(x.id) : owned.includes(x.id)) && !selected.includes(x),
+      )
       if (fresh.length) opts = fresh
     }
     return opts[Math.floor(rng() * opts.length)]

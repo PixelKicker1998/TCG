@@ -1,4 +1,5 @@
 import './peer.min.js'
+import { identity, validPublicKey, relay } from './relay.js'
 import { tier, score } from './shared/tiers.js'
 import { imageURL } from './shared/images.js'
 import { show, num, icon } from './shared/ui.js'
@@ -22,7 +23,10 @@ export function trade({ get, render, run }) {
     theirs,
     sharing,
     filter = '',
+    page = 0,
     timer,
+    fallback,
+    switchToRelay,
     lastCode = '',
     lobbyReady = false,
     serial = Promise.resolve()
@@ -53,7 +57,11 @@ export function trade({ get, render, run }) {
   function close(msg = '') {
     clearTimeout(timer)
     lobbyReady = false
+    page = 0
+    filter = ''
     const old = peer
+    if (conn?.relay) conn.close()
+    fallback = switchToRelay = null
     peer = conn = partner = lobby = me = other = tx = null
     myYes = theirYes = sharing = false
     ours = theirs = null
@@ -65,24 +73,19 @@ export function trade({ get, render, run }) {
   function fail(e) {
     close('Verbindung beendet · ' + e.message + ' Offene Reservierungen bleiben erhalten.')
   }
-  function connect(code, retry = 0) {
+  function connect(code, retry = 0, viaRelay = false) {
     close()
     host = !code
     lastCode = code || ''
     lobby = code || String(1000 + Math.floor(random() * 9000))
     if (!navigator.onLine) return close('Du bist offline. Prüfe deine Internetverbindung.')
     const { namespace, iceServers, ...server } = get().d.config.peer
-    // Keep custom ICE servers untouched. The initial Dentara catalog replaced
-    // PeerJS's complete default list with just one STUN server.
-    const standard =
-      server.host === '0.peerjs.com' &&
-      iceServers.length === 1 &&
-      iceServers[0].urls === 'stun:stun.l.google.com:19302'
+    // Use the catalog as configured. Legacy PeerJS TURN endpoints are retired.
     const prefix = namespace + '-'
     const p = (peer = new Peer(prefix + (host ? lobby : uid()), {
       ...server,
       debug: 0,
-      ...(standard ? {} : { config: { iceServers } }),
+      config: { iceServers },
     }))
     let joining = 0,
       recoveries = 0
@@ -95,6 +98,104 @@ export function trade({ get, render, run }) {
       timer = setTimeout(() => {
         if (peer === p) task()
       }, ms)
+    }
+    function opened(c) {
+      if (conn !== c) return
+      const { s } = get()
+      me = { rev: uid(), cards: [] }
+      phase('Geräte verbunden. Profile werden abgeglichen …')
+      try {
+        send('hello', { id: s.id, name: s.name })
+      } catch (e) {
+        return fail(e)
+      }
+      deadline(15000, () => failed('Profilabgleich fehlgeschlagen. Bitte beide Apps aktualisieren.'))
+    }
+    function data(c, msg) {
+      serial = serial
+        .then(async () => {
+          if (conn !== c || seen.has(msg.mid)) return
+          seen.add(msg.mid)
+          await receive(msg)
+          render()
+        })
+        .catch((e) => {
+          if (conn === c) fail(e)
+        })
+    }
+    function startRelay(attempt, remote) {
+      if (fallback !== attempt || peer !== p || conn) return
+      phase('Verschlüsselte Relay-Verbindung wird aufgebaut …')
+      deadline(24000, () => close('Relay nicht erreichbar. Bitte eine neue Lobby erstellen.'))
+      const c = (conn = relay({
+        local: attempt.local,
+        remote,
+        request: attempt.request,
+        host,
+        ready: () => opened(c),
+        receive: (msg) => data(c, msg),
+        failed: () => {
+          if (conn === c)
+            close('Relay getrennt. Bei offenem Tausch erneut mit derselben Person verbinden.')
+        },
+      }))
+    }
+    // Exchange public keys in PeerJS offers. This needs signaling only,
+    // even when the network cannot establish any WebRTC data channel.
+    function signal(target, metadata) {
+      const c = p.connect(target, { serialization: 'json', metadata })
+      check(c, 'Lobby nicht erreichbar.')
+      c.on('error', () => {})
+    }
+    async function requestRelay() {
+      if (peer !== p || conn?.open || fallback || host) return
+      release()
+      const a = (fallback = { request: uid() })
+      phase('Relay wird vorbereitet …')
+      deadline(60000, () =>
+        close('Keine Relay-Bestätigung. Bitte beide Apps aktualisieren und die Lobby erneut öffnen.'),
+      )
+      try {
+        a.local = await identity()
+        if (fallback !== a) return
+        signal(prefix + code, { kind: 'relay-request', request: a.request, key: a.local.publicKey })
+        phase('Warte auf die Relay-Bestätigung der anderen Person …')
+      } catch {
+        if (fallback === a) close('Relay-Anfrage fehlgeschlagen. Bitte erneut versuchen.')
+      }
+    }
+    switchToRelay = requestRelay
+    function requestReceived(c, m) {
+      if (
+        !host ||
+        fallback ||
+        conn?.open ||
+        (conn && conn.peer !== c.peer) ||
+        !validPublicKey(m.key) ||
+        typeof m.request !== 'string' ||
+        !/^[-a-f0-9]{36}$/.test(m.request)
+      )
+        return
+      release()
+      const a = (fallback = { request: m.request })
+      a.accept = async () => {
+        if (fallback !== a || !a.accept) return
+        a.accept = null
+        phase('Relay wird vorbereitet …')
+        try {
+          a.local = await identity()
+          if (fallback !== a) return
+          signal(c.peer, { kind: 'relay-response', request: a.request, key: a.local.publicKey })
+          startRelay(a, m.key)
+        } catch {
+          if (fallback === a) close('Relay-Verbindung fehlgeschlagen. Bitte erneut versuchen.')
+        }
+      }
+      phase('Die andere Person möchte über ein Relay tauschen.')
+      deadline(55000, () => {
+        fallback = null
+        waiting()
+      })
     }
     function restoreLobby() {
       if (peer !== p || conn?.open) return
@@ -128,6 +229,7 @@ export function trade({ get, render, run }) {
     }
     function failed(reason) {
       if (peer !== p) return
+      if (fallback) return close(reason)
       if (partner || tx)
         return close(reason + ' Für offene Vorgänge erneut mit derselben Person verbinden.')
       release()
@@ -141,11 +243,12 @@ export function trade({ get, render, run }) {
       } else close(reason)
     }
     const blocked =
-      'Keine Verbindung zwischen den Geräten. Beide Apps offen lassen und gegebenenfalls ein anderes WLAN oder Mobilfunk ausprobieren.'
+      'Keine Direktverbindung. Bitte beide Apps offen lassen und mit dem gleichen Code über das Relay beitreten.'
     phase('Verbinde mit dem Tauschdienst …')
     deadline(18000, () => close('Tauschdienst antwortet nicht. Bitte die Internetverbindung prüfen.'))
     p.on('error', (e) => {
       if (peer !== p) return
+      if (fallback && e.type === 'webrtc') return
       if (host && e.type === 'unavailable-id' && !lobbyReady && retry < 6)
         return connect(null, retry + 1)
       if (e.type === 'peer-unavailable')
@@ -165,6 +268,7 @@ export function trade({ get, render, run }) {
     })
     p.on('disconnected', () => {
       if (peer !== p || conn?.open) return
+      if (fallback) return close('Tauschdienst getrennt. Bitte erneut verbinden.')
       release()
       restoreLobby()
     })
@@ -172,10 +276,26 @@ export function trade({ get, render, run }) {
       if (peer !== p) return
       lobbyReady = true
       if (host) waiting()
+      else if (viaRelay) requestRelay()
       else dial()
     })
     p.on('connection', (c) => {
-      if (peer !== p || !host) return c.close()
+      if (peer !== p) return c.close()
+      const m = c.metadata
+      if (m?.kind === 'relay-request' || m?.kind === 'relay-response') {
+        c.on('error', () => {})
+        if (m.kind === 'relay-request') requestReceived(c, m)
+        else if (
+          !host &&
+          fallback?.local &&
+          c.peer === prefix + code &&
+          m.request === fallback.request &&
+          validPublicKey(m.key)
+        )
+          startRelay(fallback, m.key)
+        return
+      }
+      if (!host || fallback) return c.close()
       if (conn) {
         if (conn.open || c.peer !== conn.peer) return c.close()
         release()
@@ -186,7 +306,7 @@ export function trade({ get, render, run }) {
       conn = c
       // An incoming offer can arrive without a working ICE route. Both
       // parties must leave this phase even if the browser reports no error.
-      deadline(host ? 16000 : 18000, () => failed(blocked))
+      deadline(host ? 24000 : 26000, () => failed(blocked))
       if (host) phase('Beitritt erkannt. Verbinde Geräte …')
       c.peerConnection?.addEventListener('iceconnectionstatechange', () => {
         if (conn !== c || c.open) return
@@ -194,26 +314,8 @@ export function trade({ get, render, run }) {
         if (state === 'checking') phase('Lobby gefunden. Verbinde Geräte …')
         if (state === 'failed') failed(blocked)
       })
-      c.on('open', () => {
-        if (conn !== c) return
-        const { s } = get()
-        me = { rev: uid(), cards: [] }
-        send('hello', { id: s.id, name: s.name, ...profile(s) })
-        phase('Profile werden abgeglichen …')
-        deadline(15000, () => failed('Profilabgleich fehlgeschlagen. Bitte beide Apps aktualisieren.'))
-      })
-      c.on('data', (msg) => {
-        serial = serial
-          .then(async () => {
-            if (conn !== c || seen.has(msg.mid)) return
-            seen.add(msg.mid)
-            await receive(msg)
-            render()
-          })
-          .catch((e) => {
-            if (conn === c) fail(e)
-          })
-      })
+      c.on('open', () => opened(c))
+      c.on('data', (msg) => data(c, msg))
       c.on('error', (e) => {
         if (conn !== c) return
         if (!partner) return failed(blocked)
@@ -252,11 +354,12 @@ export function trade({ get, render, run }) {
         'Andere lokale Sammlung erforderlich.',
       )
       partner = { ...readProfile(d, m), id: m.id, name: m.name.slice(0, 40) }
-      status = 'Verbunden'
+      status = conn.relay ? 'Verbunden über Relay' : 'Verbunden'
       const pending = Object.values(s.trades).filter(
         (t) => t.partner === m.id && ['committed', 'prepared'].includes(t.status),
       )
       send('resume', { ids: pending.map((t) => t.id) })
+      send('profile', profile(s))
       return
     }
     check(partner)
@@ -269,9 +372,27 @@ export function trade({ get, render, run }) {
       const x = Object.values(s.trades).find(
         (t) => t.partner === partner.id && ['committed', 'prepared'].includes(t.status),
       )
+      check(
+        Array.isArray(m.ids) &&
+          m.ids.length <= 1 &&
+          m.ids.every((id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id)),
+        'Ungültiger Tauschabgleich.',
+      )
+      check(
+        !x || !m.ids.length || x.id === m.ids[0],
+        'Unterschiedliche offene Tauschvorgänge. Bitte dieselben Spielstände verwenden.',
+      )
       tx = x?.id || m.ids[0]
       if (tx) {
+        check(!local() || local().partner === partner.id, 'Der Tausch gehört zu einem anderen Profil.')
         status = 'Gleiche unterbrochenen Tausch ab …'
+        const current = conn
+        timer = setTimeout(() => {
+          if (conn === current)
+            close(
+              'Abgleich unterbrochen. Offene Vorgänge bleiben gespeichert. Bitte erneut mit derselben Person verbinden.',
+            )
+        }, 30000)
         sync()
       } else if (host) start()
       return
@@ -291,9 +412,26 @@ export function trade({ get, render, run }) {
         } else send('refuse', { tx })
         return
       }
-      if (!local()) return
-      if (m.phase === 'none') return sync()
+      if (!local()) {
+        check(
+          !['committed', 'done'].includes(m.phase),
+          'Die Gegenbuchung fehlt in diesem Spielstand. Bitte das ursprüngliche Profil verwenden.',
+        )
+        return
+      }
+      if (m.phase === 'none') {
+        check(
+          local().status !== 'committed',
+          'Der Tausch fehlt im anderen Profil. Dort bitte den ursprünglichen Spielstand öffnen.',
+        )
+        return sync()
+      }
       check(local().version === m.version, 'Angebot stimmt nicht mehr überein.')
+      if (local().status === 'cancelled' && m.phase === 'prepared') return send('refuse', { tx })
+      if (local().status === 'prepared' && m.phase === 'cancelled') {
+        await transition('cancel')
+        return close('Tausch war abgebrochen. Reservierung aufgehoben.')
+      }
       if (local().status === 'prepared' && ['prepared', 'committed', 'done'].includes(m.phase)) {
         await transition('trade')
         send('profile', profile(get().s))
@@ -305,7 +443,9 @@ export function trade({ get, render, run }) {
       }
       if (local().status === 'done') {
         if (m.phase !== 'done') sync()
+        clearTimeout(timer)
         status = 'Tausch abgeschlossen.'
+        if (m.phase === 'done' && conn?.relay) conn.finish()
       }
       return
     }
@@ -345,10 +485,12 @@ export function trade({ get, render, run }) {
   }
   async function click(key, id) {
     if (key === 'create') return connect()
-    if (key === 'join') {
+    if (key === 'acceptRelay') return fallback?.accept?.()
+    if (key === 'relay' && peer) return switchToRelay?.()
+    if (key === 'join' || key === 'relay') {
       const code = $('#lobby').value.trim()
       check(/^\d{4}$/.test(code), 'Vierstelligen Code eingeben.')
-      return connect(code)
+      return connect(code, 0, key === 'relay')
     }
     if (key === 'close') return close()
     if (key === 'share') {
@@ -372,7 +514,11 @@ export function trade({ get, render, run }) {
       )
       return
     }
-    if (key === 'category') filter = $('#tag').value
+    if (key === 'category') {
+      filter = $('#tag').value
+      page = 0
+    }
+    if (key === 'page') page = Number(id)
     if (key === 'pick' && !reserved()) {
       const c = get().s.cards.find((x) => x.instanceId === id)
       check(c && free(c), 'Karte nicht verfügbar.')
@@ -398,6 +544,7 @@ export function trade({ get, render, run }) {
       await advance()
     }
     render()
+    if (key === 'page') $('#tag')?.scrollIntoView({ block: 'center' })
   }
   function view() {
     const { d, s } = get(),
@@ -412,6 +559,9 @@ export function trade({ get, render, run }) {
       '<b class="gold">' +
       h(status) +
       '</b>'
+    const relayInfo =
+      '<small>Verschlüsselt über ppng.io · Beide Geräte benötigen die aktuelle App.</small>'
+    const relayButton = buttons('relay', 'Über Relay beitreten', 'ArrowLeftRight') + relayInfo
     if (!peer)
       return (
         html +
@@ -420,8 +570,15 @@ export function trade({ get, render, run }) {
         '</div><div class="stack panel"><h2>Beitreten</h2><input placeholder="Lobbycode" aria-label="Lobbycode" id="lobby" inputmode="numeric" enterkeyhint="go" maxlength="4" autocomplete="off" value="' +
         h(lastCode) +
         '">' +
-        buttons('join', 'Lobby beitreten', 'ArrowRight') +
-        '</div></div>'
+        buttons('join', 'Lobby beitreten', 'ArrowRight', 'primary') +
+        relayButton +
+        '</div></div><div class="spread"><small>Tausch v2 · ' +
+        (navigator.standalone || matchMedia('(display-mode: standalone)').matches
+          ? 'Installierte App'
+          : 'Browser') +
+        '</small>' +
+        B('refresh', 'App aktualisieren', 'RefreshCw', 'link') +
+        '</div>'
       )
     html +=
       '<div class="spread"><h2>' +
@@ -429,9 +586,44 @@ export function trade({ get, render, run }) {
       '</h2>' +
       buttons('close', 'Verlassen', 'X') +
       '</div>'
+    if (fallback?.accept)
+      html +=
+        '<div class="stack panel">' +
+        relayInfo +
+        buttons('acceptRelay', 'Relay annehmen', 'Check', 'primary') +
+        '</div>'
+    if (host && conn && !conn.open && !fallback)
+      html +=
+        '<p>Falls es hier nicht weitergeht, kann die andere Person „Über Relay beitreten“ wählen.</p>'
+    if (!host && lobbyReady && !fallback && !conn?.open)
+      html +=
+        '<div class="stack panel"><b>Falls die Direktverbindung hängen bleibt</b>' +
+        relayButton +
+        '</div>'
+    if (partner && status === 'Tausch abgeschlossen.')
+      html += buttons('close', 'Fertig', 'Check', 'primary')
     if (partner)
       html += `<div class="partner panel group">${partner.art ? '<img src="' + h(partner.art) + '" alt="">' : icon('User', 34)}<div><small>Tauschpartner · ${partner.count} Karten</small><h2>${h(partner.name)}</h2></div><b class="score">${icon('Trophy', 16)} ${partner.points} Punkte</b></div>`
     if (!other || local()) return html
+    const perPage = 30
+    const category = filter
+      ? new Set(d.cards.filter((c) => c.categoryIds.includes(filter)).map((c) => c.id))
+      : null
+    const selectable = s.cards.filter((c) => free(c) && (!category || category.has(c.cardId)))
+    const pages = Math.ceil(selectable.length / perPage)
+    page = Math.max(0, Math.min(pages - 1, page))
+    const paging =
+      pages <= 1
+        ? ''
+        : '<div class="spread">' +
+          buttons('page:' + (page - 1), 'Zurück', 'ChevronLeft', '', !page) +
+          '<small>' +
+          num(page + 1) +
+          ' / ' +
+          num(pages) +
+          '</small>' +
+          buttons('page:' + (page + 1), 'Weiter', 'ChevronRight', '', page + 1 >= pages) +
+          '</div>'
     const offer = (title, o, yes) =>
       '<div class="panel stack"><b>' +
       h(title) +
@@ -482,9 +674,11 @@ export function trade({ get, render, run }) {
       options(d.categories, filter, 'Alle Kategorien') +
       '</select>' +
       buttons('category', 'Filtern', 'SlidersHorizontal') +
-      '</div><div class="cards">' +
-      s.cards
-        .filter((x) => free(x) && (!filter || item(d.cards, x.cardId).categoryIds.includes(filter)))
+      '</div>' +
+      paging +
+      '<div class="cards">' +
+      selectable
+        .slice(page * perPage, (page + 1) * perPage)
         .map((x) =>
           buttons(
             'pick:' + x.instanceId,
@@ -502,7 +696,8 @@ export function trade({ get, render, run }) {
           ),
         )
         .join('') +
-      '</div>'
+      '</div>' +
+      paging
     )
   }
   return { click, view, close, active: () => !!peer }

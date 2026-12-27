@@ -901,6 +901,42 @@ async function run(action) {
     busy = false
   }
 }
+async function refreshPlayer() {
+  check(!busy && !session.active(), 'Bitte zuerst den Tausch verlassen.')
+  if (!navigator.onLine || !navigator.serviceWorker) return location.reload()
+  const reg = await navigator.serviceWorker.getRegistration()
+  if (!reg) return location.reload()
+  toast('Prüfe App-Version …')
+  await reg.update()
+  const next = reg.waiting || reg.installing
+  if (next)
+    await new Promise((resolve, reject) => {
+      const stop = setTimeout(
+        () => end('Update läuft noch. Bitte die App später erneut öffnen.'),
+        45000,
+      )
+      function end(reason) {
+        clearTimeout(stop)
+        next.removeEventListener('statechange', changed)
+        if (reason) reject(Error(reason))
+        else resolve()
+      }
+      function changed() {
+        if (next.state === 'redundant')
+          return end('Update fehlgeschlagen. Die bisherige Version bleibt erhalten.')
+        if (next.state === 'activated') return end()
+        if (next.state === 'installed') {
+          if (session.active() || busy)
+            return end('Update bereit. Nach dem Tausch erneut aktualisieren.')
+          next.postMessage('activate-update')
+        }
+      }
+      next.addEventListener('statechange', changed)
+      changed()
+    })
+  if (!busy && !session.active() && !modal.open) location.reload()
+  else toast('Bitte die App nach dem aktuellen Vorgang neu öffnen.')
+}
 async function click(act, el) {
   const [type, key, id] = act.split(':')
   if (type === 'go') {
@@ -1051,7 +1087,7 @@ async function click(act, el) {
     return toast('Gespeichert')
   }
 
-  if (type === 'refresh') return location.reload()
+  if (type === 'refresh') return refreshPlayer()
   if (['daily', 'event', 'recycle'].includes(type)) {
     let e = await run({ type, key })
     sound('reward')

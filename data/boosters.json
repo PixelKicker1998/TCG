@@ -1,1 +1,37 @@
-[]
+[
+  {
+    "id": "boosters-7003f3fb",
+    "name": "Orden der Elfenbeinkrone",
+    "special": false,
+    "price": 200,
+    "size": 4,
+    "bonus": 20,
+    "editions": [
+      "editions-9e95d576"
+    ],
+    "tags": [
+      "categories-4205fa5c"
+    ],
+    "include": [
+      "cards-1bc4aa56",
+      "cards-73d428c4",
+      "cards-d3f1ab91-3",
+      "cards-a87049cb-b",
+      "cards-2474bf16-2",
+      "cards-e3fe3ae3-a",
+      "cards-10397818-7",
+      "cards-e88e2517-f",
+      "cards-424ac72b-7"
+    ],
+    "exclude": [],
+    "guaranteed": [],
+    "duplicates": true,
+    "enabled": true,
+    "description": "",
+    "artwork": "assets/225ad3229d58ea23f6cda79fc1c1d946.dta",
+    "protection": false,
+    "start": "",
+    "end": "",
+    "event": ""
+  }
+]

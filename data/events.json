@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "events-bbfc2d44",
+    "name": "Orden der Elfenbeinkrone",
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 3,
+        "boosterId": "boosters-7003f3fb"
+      }
+    ],
+    "enabled": true,
+    "description": "",
+    "type": "gift",
+    "artwork": "assets/1d8984c60e94a07490cf3abc998763cc.dta",
+    "start": "",
+    "end": ""
+  }
+]

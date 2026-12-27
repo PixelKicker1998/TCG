@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "editions-9e95d576",
+    "name": "Founders Edition ",
+    "color": "#fffb00",
+    "order": 0,
+    "rewards": [],
+    "description": "Erste Edition von Dentara ",
+    "artwork": "assets/1bc80ade1e10200e8495e20586be609c.dta",
+    "start": "",
+    "end": "",
+    "archived": false
+  }
+]

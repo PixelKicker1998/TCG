@@ -1,1 +1,192 @@
-[]
+[
+  {
+    "id": "cards-1bc4aa56",
+    "name": "Elfenbein-Alchemist",
+    "status": "published",
+    "collectionOrder": 1,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/c84db45f7f752b0c28cb21d38350b97c.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-73d428c4",
+    "name": "Elfenbein-Bannerträger",
+    "status": "published",
+    "collectionOrder": 2,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/60999ca639dd98ffe9133e4b46999d02.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-d3f1ab91-3",
+    "name": "Elfenbein-Barde",
+    "status": "published",
+    "collectionOrder": 3,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/2c4878be54fca66bcdd75c0effeb4b86.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-a87049cb-b",
+    "name": "Elfenbein-Schütze",
+    "status": "published",
+    "collectionOrder": 4,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/56ffacc36c1b8116cdab2766a43df2e8.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-2474bf16-2",
+    "name": "Elfenbein-Falkner",
+    "status": "published",
+    "collectionOrder": 5,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/da77917ad41f8419acb434fa7bfdc8ba.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-e3fe3ae3-a",
+    "name": "Elfenbein-Schmied",
+    "status": "published",
+    "collectionOrder": 6,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/d316092e78525fd0bf6cb6231b80352b.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-10397818-7",
+    "name": "Elfenbein-Wächter",
+    "status": "published",
+    "collectionOrder": 7,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/f12fa5803c9b3c7ed17f041a240646d2.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-8a4fc203-a",
+    "name": "Elfenbein-König",
+    "status": "published",
+    "collectionOrder": 8,
+    "editionId": "editions-9e95d576",
+    "minimum": "holographic",
+    "maximum": "holographic",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": false,
+    "description": "",
+    "artwork": "assets/a9d845f099b8401c9630083cf6a6b917.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-e88e2517-f",
+    "name": "Elfenbein-Reiter",
+    "status": "published",
+    "collectionOrder": 9,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/28f6f4c64dc1d4a0ea99bfd9195b5674.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-424ac72b-7",
+    "name": "Elfenbein-Ritter",
+    "status": "published",
+    "collectionOrder": 10,
+    "editionId": "editions-9e95d576",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-4205fa5c"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/0be74ec81b6fb576873d75384c2c269f.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  }
+]

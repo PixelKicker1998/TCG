@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "id": "codes-31c98411",
+    "rewards": [
+      {
+        "type": "card",
+        "quantity": 1,
+        "cardId": "cards-8a4fc203-a",
+        "variantId": "holographic"
+      }
+    ],
+    "enabled": true,
+    "start": "",
+    "end": "",
+    "codeHash": "8b40cfbaa7b413abbf1f9ead798b6c983304eec4b3a361dc060e182aa57adfb7"
+  },
+  {
+    "id": "codes-f0dd6178",
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 1,
+        "boosterId": "boosters-7003f3fb"
+      }
+    ],
+    "enabled": true,
+    "start": "",
+    "end": "",
+    "codeHash": "f18dbf519fd9b8eac8eb8ee5dceb25777407e070592f5280767cb8ac40246a1e"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "promo0",
+    "codeHash": "d67aabfe52b3de599e0fd699389354227f766576f0b797f699d97c6d52c668a4",
+    "enabled": true,
+    "rewards": [
+      {
+        "type": "currency",
+        "quantity": 500
+      }
+    ]
+  },
+  {
+    "id": "promo1",
+    "codeHash": "fc91b4a272ae6751d68db42b0866f148bc4ee2b8a1093f74b60ff4cdf02036e3",
+    "enabled": true,
+    "rewards": [
+      {
+        "type": "booster",
+        "boosterId": "b3",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "promo2",
+    "codeHash": "1e28b2651a6d1b2486987925a85576dce1f8713e46acab058d9b200e409e4887",
+    "enabled": true,
+    "rewards": [
+      {
+        "type": "card",
+        "cardId": "c6",
+        "variantId": "v3",
+        "quantity": 1
+      }
+    ]
+  }
+]

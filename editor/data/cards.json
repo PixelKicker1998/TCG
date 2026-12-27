@@ -1,0 +1,844 @@
+[
+  {
+    "id": "c1",
+    "name": "Liora",
+    "description": "Sie gewinnt aus Farnen einen Balsam für Drachenzähne.",
+    "categoryIds": [
+      "t1",
+      "t6",
+      "t7"
+    ],
+    "editionId": "e0",
+    "rarityId": "r2",
+    "collectionOrder": 1,
+    "artwork": "assets/1.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 20,
+      "Magie": 38
+    },
+    "status": "published"
+  },
+  {
+    "id": "c2",
+    "name": "Frostzahn",
+    "description": "Sein Atem lässt selbst Stahl zersplittern.",
+    "categoryIds": [
+      "t4",
+      "t8"
+    ],
+    "editionId": "e0",
+    "rarityId": "r4",
+    "collectionOrder": 2,
+    "artwork": "assets/2.webp",
+    "stage": 3,
+    "family": "Drachen",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 37,
+      "Magie": 51
+    },
+    "status": "published"
+  },
+  {
+    "id": "c3",
+    "name": "Kael",
+    "description": "Er liest die Zukunft in den feinen Rissen des Zahnschmelzes.",
+    "categoryIds": [
+      "t6",
+      "t8"
+    ],
+    "editionId": "e0",
+    "rarityId": "r1",
+    "collectionOrder": 3,
+    "artwork": "assets/3.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 54,
+      "Magie": 64
+    },
+    "status": "published"
+  },
+  {
+    "id": "c4",
+    "name": "Lumen",
+    "description": "Sein Fell leuchtet, wenn ein Milchzahn fällt.",
+    "categoryIds": [
+      "t4",
+      "t7"
+    ],
+    "editionId": "e0",
+    "rarityId": "r3",
+    "collectionOrder": 4,
+    "artwork": "assets/4.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 71,
+      "Magie": 77
+    },
+    "status": "published"
+  },
+  {
+    "id": "c5",
+    "name": "Aschenritter",
+    "description": "Er bewacht den letzten Ofen der Akademie.",
+    "categoryIds": [
+      "t6",
+      "t9"
+    ],
+    "editionId": "e0",
+    "rarityId": "r4",
+    "collectionOrder": 5,
+    "artwork": "assets/5.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 88,
+      "Magie": 90
+    },
+    "status": "published"
+  },
+  {
+    "id": "c6",
+    "name": "Selene",
+    "description": "Bei Vollmond sammelt sie die Träume der Stadt.",
+    "categoryIds": [
+      "t6",
+      "t8"
+    ],
+    "editionId": "e0",
+    "rarityId": "r2",
+    "collectionOrder": 6,
+    "artwork": "assets/6.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 25,
+      "Magie": 41
+    },
+    "status": "published"
+  },
+  {
+    "id": "c7",
+    "name": "Der Student",
+    "description": "Ein erster Abend in der Bibliothek der Zahnkünste.",
+    "categoryIds": [
+      "t0",
+      "t3"
+    ],
+    "editionId": "e2",
+    "rarityId": "r0",
+    "collectionOrder": 7,
+    "artwork": "assets/7.webp",
+    "stage": 1,
+    "family": "Heilkunst",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 42,
+      "Magie": 54
+    },
+    "status": "published"
+  },
+  {
+    "id": "c8",
+    "name": "Der Heiler",
+    "description": "Sein Spiegel findet jeden verborgenen Riss.",
+    "categoryIds": [
+      "t1",
+      "t3"
+    ],
+    "editionId": "e2",
+    "rarityId": "r0",
+    "collectionOrder": 8,
+    "artwork": "assets/8.webp",
+    "stage": 2,
+    "family": "Heilkunst",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 59,
+      "Magie": 67
+    },
+    "status": "published"
+  },
+  {
+    "id": "c9",
+    "name": "Goldschmiedin",
+    "description": "Sie hämmert Blattgold dünner als eine Feder.",
+    "categoryIds": [
+      "t2",
+      "t3"
+    ],
+    "editionId": "e2",
+    "rarityId": "r1",
+    "collectionOrder": 9,
+    "artwork": "assets/9.webp",
+    "stage": 3,
+    "family": "Heilkunst",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 76,
+      "Magie": 80
+    },
+    "status": "published"
+  },
+  {
+    "id": "c10",
+    "name": "Der Techniker",
+    "description": "Aus Zahnrädern baut er winzige Gehilfen.",
+    "categoryIds": [
+      "t2",
+      "t3"
+    ],
+    "editionId": "e2",
+    "rarityId": "r2",
+    "collectionOrder": 10,
+    "artwork": "assets/10.webp",
+    "stage": 3,
+    "family": "Heilkunst",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 93,
+      "Magie": 93
+    },
+    "status": "published"
+  },
+  {
+    "id": "c11",
+    "name": "Der Professor",
+    "description": "Er kennt alle Namen im Buch der Heilkunst.",
+    "categoryIds": [
+      "t1",
+      "t3"
+    ],
+    "editionId": "e2",
+    "rarityId": "r4",
+    "collectionOrder": 11,
+    "artwork": "assets/11.webp",
+    "stage": 4,
+    "family": "Heilkunst",
+    "isEvolution": true,
+    "obtainable": false,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 30,
+      "Magie": 44
+    },
+    "status": "published"
+  },
+  {
+    "id": "c12",
+    "name": "Nachtapothekerin",
+    "description": "Ihr Labor öffnet erst nach Mitternacht.",
+    "categoryIds": [
+      "t1",
+      "t3",
+      "t8"
+    ],
+    "editionId": "e2",
+    "rarityId": "r0",
+    "collectionOrder": 12,
+    "artwork": "assets/12.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 47,
+      "Magie": 57
+    },
+    "status": "published"
+  },
+  {
+    "id": "c13",
+    "name": "Moosling",
+    "description": "Auf seinem Rücken wächst der erste Frühlingsklee.",
+    "categoryIds": [
+      "t4",
+      "t7"
+    ],
+    "editionId": "e1",
+    "rarityId": "r0",
+    "collectionOrder": 13,
+    "artwork": "assets/13.webp",
+    "stage": 1,
+    "family": "Drachen",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 64,
+      "Magie": 70
+    },
+    "status": "published"
+  },
+  {
+    "id": "c14",
+    "name": "Smaragdnatter",
+    "description": "Ihre Fangzähne schimmern wie polierter Jadeit.",
+    "categoryIds": [
+      "t4",
+      "t7"
+    ],
+    "editionId": "e1",
+    "rarityId": "r1",
+    "collectionOrder": 14,
+    "artwork": "assets/14.webp",
+    "stage": 2,
+    "family": "Drachen",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 81,
+      "Magie": 83
+    },
+    "status": "published"
+  },
+  {
+    "id": "c15",
+    "name": "Glutpfote",
+    "description": "Sie schläft am liebsten im warmen Labor.",
+    "categoryIds": [
+      "t4",
+      "t9"
+    ],
+    "editionId": "e1",
+    "rarityId": "r0",
+    "collectionOrder": 15,
+    "artwork": "assets/15.webp",
+    "stage": 1,
+    "family": "Katzen",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 98,
+      "Magie": 96
+    },
+    "status": "published"
+  },
+  {
+    "id": "c16",
+    "name": "Der Kronenlöwe",
+    "description": "Sein Brüllen weckt die Wächter.",
+    "categoryIds": [
+      "t4",
+      "t7"
+    ],
+    "editionId": "e1",
+    "rarityId": "r3",
+    "collectionOrder": 16,
+    "artwork": "assets/16.webp",
+    "stage": 2,
+    "family": "Katzen",
+    "isEvolution": true,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 35,
+      "Magie": 47
+    },
+    "status": "published"
+  },
+  {
+    "id": "c17",
+    "name": "Hainhüter",
+    "description": "Er beschützt die Quellen im tiefen Wald.",
+    "categoryIds": [
+      "t1",
+      "t7"
+    ],
+    "editionId": "e1",
+    "rarityId": "r2",
+    "collectionOrder": 17,
+    "artwork": "assets/17.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 52,
+      "Magie": 60
+    },
+    "status": "published"
+  },
+  {
+    "id": "c18",
+    "name": "Aurelia",
+    "description": "Nur sie findet den Weg zur goldenen Lichtung.",
+    "categoryIds": [
+      "t4",
+      "t7"
+    ],
+    "editionId": "e1",
+    "rarityId": "r1",
+    "collectionOrder": 18,
+    "artwork": "assets/18.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 69,
+      "Magie": 73
+    },
+    "status": "published"
+  },
+  {
+    "id": "c19",
+    "name": "Kristallzahn",
+    "description": "Der erste Schatz der Kristallklinik.",
+    "categoryIds": [
+      "t2",
+      "t5"
+    ],
+    "editionId": "e1",
+    "rarityId": "r1",
+    "collectionOrder": 19,
+    "artwork": "assets/19.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 86,
+      "Magie": 86
+    },
+    "status": "published"
+  },
+  {
+    "id": "c20",
+    "name": "Zauberspiegel",
+    "description": "In seiner Tiefe erscheinen vergangene Tage.",
+    "categoryIds": [
+      "t1",
+      "t5"
+    ],
+    "editionId": "e1",
+    "rarityId": "r0",
+    "collectionOrder": 20,
+    "artwork": "assets/20.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 23,
+      "Magie": 99
+    },
+    "status": "published"
+  },
+  {
+    "id": "c21",
+    "name": "Rubinessenz",
+    "description": "Ein einziger Tropfen wärmt eine Winternacht.",
+    "categoryIds": [
+      "t1",
+      "t5"
+    ],
+    "editionId": "e2",
+    "rarityId": "r2",
+    "collectionOrder": 21,
+    "artwork": "assets/21.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 40,
+      "Magie": 50
+    },
+    "status": "published"
+  },
+  {
+    "id": "c22",
+    "name": "Folianten",
+    "description": "Randnotizen aus zwölf Generationen.",
+    "categoryIds": [
+      "t3",
+      "t5"
+    ],
+    "editionId": "e2",
+    "rarityId": "r0",
+    "collectionOrder": 22,
+    "artwork": "assets/22.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 57,
+      "Magie": 63
+    },
+    "status": "published"
+  },
+  {
+    "id": "c23",
+    "name": "Silberkrone",
+    "description": "Die Krone der ersten Meisterin.",
+    "categoryIds": [
+      "t5",
+      "t6"
+    ],
+    "editionId": "e2",
+    "rarityId": "r3",
+    "collectionOrder": 23,
+    "artwork": "assets/23.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 74,
+      "Magie": 76
+    },
+    "status": "published"
+  },
+  {
+    "id": "c24",
+    "name": "Sternenuhr",
+    "description": "Jedes Korn ist ein erloschener Stern.",
+    "categoryIds": [
+      "t5",
+      "t6"
+    ],
+    "editionId": "e2",
+    "rarityId": "r2",
+    "collectionOrder": 24,
+    "artwork": "assets/24.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 91,
+      "Magie": 89
+    },
+    "status": "published"
+  },
+  {
+    "id": "c25",
+    "name": "Schneeeule",
+    "description": "Sie trägt Post über das Eis.",
+    "categoryIds": [
+      "t4",
+      "t8"
+    ],
+    "editionId": "e1",
+    "rarityId": "r0",
+    "collectionOrder": 25,
+    "artwork": "assets/25.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 28,
+      "Magie": 40
+    },
+    "status": "published"
+  },
+  {
+    "id": "c26",
+    "name": "Nachtflügel",
+    "description": "Seine Ohren hören das Flüstern der Sterne.",
+    "categoryIds": [
+      "t4",
+      "t8"
+    ],
+    "editionId": "e1",
+    "rarityId": "r1",
+    "collectionOrder": 26,
+    "artwork": "assets/26.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 45,
+      "Magie": 53
+    },
+    "status": "published"
+  },
+  {
+    "id": "c27",
+    "name": "Feuerschwinge",
+    "description": "Sie kehrt mit jedem Morgen zurück.",
+    "categoryIds": [
+      "t4",
+      "t9"
+    ],
+    "editionId": "e0",
+    "rarityId": "r3",
+    "collectionOrder": 27,
+    "artwork": "assets/27.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 62,
+      "Magie": 66
+    },
+    "status": "published"
+  },
+  {
+    "id": "c28",
+    "name": "Vespera",
+    "description": "Die Herrin der Nacht trägt zwei spitze Geheimnisse.",
+    "categoryIds": [
+      "t6",
+      "t8"
+    ],
+    "editionId": "e0",
+    "rarityId": "r2",
+    "collectionOrder": 28,
+    "artwork": "assets/28.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 79,
+      "Magie": 79
+    },
+    "status": "published"
+  },
+  {
+    "id": "c29",
+    "name": "Der Maskierte",
+    "description": "Niemand kennt sein Gesicht unter dem Schnabel.",
+    "categoryIds": [
+      "t1",
+      "t8"
+    ],
+    "editionId": "e0",
+    "rarityId": "r1",
+    "collectionOrder": 29,
+    "artwork": "assets/29.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 96,
+      "Magie": 92
+    },
+    "status": "published"
+  },
+  {
+    "id": "c30",
+    "name": "Morgenstern",
+    "description": "Ihr Licht vertreibt die letzten Schatten.",
+    "categoryIds": [
+      "t6",
+      "t9"
+    ],
+    "editionId": "e0",
+    "rarityId": "r4",
+    "collectionOrder": 30,
+    "artwork": "assets/30.webp",
+    "stage": 1,
+    "family": "",
+    "isEvolution": false,
+    "obtainable": true,
+    "availableVariants": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "stats": {
+      "Wissen": 33,
+      "Magie": 43
+    },
+    "status": "published"
+  }
+]

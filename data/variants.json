@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "id": "variants-7b11479b",
+    "name": "Holographisch",
+    "color": "#ecc46c",
+    "order": 0,
+    "weight": 1,
+    "recycle": 0,
+    "intensity": 50,
+    "quantity": 2,
+    "cost": 0,
+    "effect": "holo",
+    "unlock": "draw",
+    "artwork": "",
+    "from": "",
+    "archived": false
+  }
+]

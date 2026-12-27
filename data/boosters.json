@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "id": "boosters-dd349dd3",
+    "name": "Helden der Vorklinik",
+    "editions": [
+      "editions-916c360f"
+    ],
+    "tags": [],
+    "include": [
+      "cards-fa2fefff"
+    ],
+    "exclude": [],
+    "price": 100,
+    "size": 5,
+    "weights": {},
+    "variantWeights": {},
+    "guaranteed": [],
+    "duplicates": true,
+    "enabled": true,
+    "description": "",
+    "artwork": "assets/0c1c52f27632e1368639d37a6c5c03c2.dta",
+    "minimum": "",
+    "protection": false,
+    "start": "",
+    "end": "",
+    "event": ""
+  }
+]

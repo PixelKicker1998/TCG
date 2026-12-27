@@ -1,8 +1,10 @@
+import { imageURL } from './shared/images.js'
+import { opening } from './shared/opening.js'
+import { installSfx, mute, sound } from './shared/sound.js'
 import { check, uid, item, coupon, ordered, rank, active, pool } from './shared/rules.js'
 import {
   apply,
-  verify,
-  initial,
+  initialize,
   copies,
   free,
   day,
@@ -33,7 +35,6 @@ import {
   show,
   toast,
   hook,
-  download,
   face,
   numberLabel,
   fail,
@@ -83,7 +84,7 @@ const rewardText = (rows) =>
     .join(' + ')
 const coin = () =>
   d.economy.artwork
-    ? '<img width="23" alt="" src="' + d.economy.artwork + '">'
+    ? '<img width="23" alt="" src="' + imageURL(d.economy.artwork) + '">'
     : '<span class="coin">' + h(d.economy.symbol) + '</span>'
 const dailyReady = () => d.economy.dailyEnabled && s.lastDay < day()
 const visible = () => ordered(d).filter((c) => c.status === 'published' || s.seen[c.id])
@@ -98,6 +99,7 @@ const session = trade({
   },
 })
 function render() {
+  mute(!!s.settings.muted)
   document.body.classList.toggle('still', !!s.settings.still)
   const gift =
     dailyReady() ||
@@ -122,7 +124,7 @@ function render() {
     B('gift', '', 'Gift', 'plain gift ' + (gift ? 'dot' : ''), 'aria-label="Belohnungen"') +
     B(
       'menu',
-      (Object.keys(s.seen).length ? '<img alt="" src="' + avatar() + '">' : I('User')) +
+      (Object.keys(s.seen).length ? '<img alt="" src="' + imageURL(avatar()) + '">' : I('User')) +
         I('ChevronDown', 15),
       '',
       'plain avatar',
@@ -146,7 +148,6 @@ function render() {
     }[route]() +
     '</main>'
   if (route === 'album') filter()
-  if (route === 'optionen') $('#import').onchange = importSave
 }
 function tile(c, showCount = true) {
   const mine = copies(s, c.id),
@@ -188,7 +189,32 @@ function stats(list = visible()) {
 function home() {
   const b =
       d.boosters.find((x) => s.packs[x.id]) || d.boosters.find((x) => available(d, x)) || d.boosters[0],
-    n = s.packs[b.id] || 0
+    n = (b && s.packs[b.id]) || 0
+  if (!b)
+    return (
+      '<section class="hero empty"><div class="intro"><div class="eyebrow">' +
+      I('Sparkles', 18) +
+      ' Sammelalbum</div><h1>' +
+      h(d.config.title) +
+      '</h1><p>' +
+      (d.cards.length
+        ? 'Deine Sammlung ist bereit. Entdecke die erste Edition im Album.'
+        : 'Die erste Edition erscheint hier, sobald sie veröffentlicht ist.') +
+      '</p><div class="row">' +
+      (d.cards.length
+        ? B('go:album', 'Album ansehen', 'BookOpen', 'primary')
+        : B('refresh', 'Aktualisieren', 'RefreshCw', 'primary')) +
+      go('code', 'Code einlösen') +
+      '</div></div><img class="packs" alt="" src="' +
+      imageURL('shared/packs.dta') +
+      '"></section><div class="grid dashboard"><div class="panel stack">' +
+      heading('Sammlung', 'BookOpen', go('album', 'Album')) +
+      stats() +
+      '</div><div class="panel stack">' +
+      heading('Belohnungen', 'Gift', go('events', 'Events')) +
+      daily() +
+      '</div></div>'
+    )
   const editions = b.editions.map((id) => item(d.editions, id)),
     latest = recent().slice(0, 6),
     unlocked = s.history
@@ -224,7 +250,7 @@ function home() {
       : B('go:booster', 'Booster auswählen', 'Layers', 'primary')) +
     (n ? go('booster', 'Alle Booster') : '') +
     '</div></div><img class="packs" alt="" src="' +
-    (b.artwork || 'assets/packs.webp') +
+    imageURL(b.artwork || 'shared/foil.dta') +
     '"></section>' +
     (latest.length
       ? '<section>' +
@@ -271,6 +297,12 @@ function daily() {
     : go('code', 'Code einlösen')
 }
 function shop() {
+  if (!d.boosters.some((b) => available(d, b) || s.packs[b.id]))
+    return (
+      '<h1>Booster</h1><div class="panel stack"><p>Zurzeit sind keine Booster verfügbar.</p>' +
+      go('events', 'Zu den Events') +
+      '</div>'
+    )
   return (
     '<div class="spread"><h1>Booster</h1><span class="gold">' +
     totalPacks() +
@@ -283,7 +315,7 @@ function shop() {
           n = s.packs[b.id] || 0
         return (
           '<article class="panel stack"><img alt="" src="' +
-          (b.artwork || 'assets/packs.webp') +
+          imageURL(b.artwork || 'shared/foil.dta') +
           '"><h2>' +
           h(b.name) +
           '</h2><p>' +
@@ -346,6 +378,7 @@ function revealView() {
   const { cards, index, pack } = reveal,
     all = index >= cards.length,
     x = cards[index]
+  sound(all || x?.fresh ? 'reward' : 'card')
   show(
     '<div class="stack reveal ' +
       (all ? 'all' : '') +
@@ -367,11 +400,9 @@ function revealView() {
             .join('') +
           '</div>' +
           B('close', 'Fertig', 'Check', 'primary')
-        : '<div class="single ' +
-          (index === 0 ? 'first' : '') +
-          '">' +
+        : '<button class="single bare" data-act="next" aria-label="Nächste Karte">' +
           face(d, card(x.cardId), x.variantId) +
-          '</div><b class="gold">' +
+          '</button><b class="gold">' +
           (x.fresh ? 'Neu entdeckt · ' : '') +
           h(variant(x.variantId).name) +
           ' · ' +
@@ -480,7 +511,7 @@ function filter() {
   $('#progress').innerHTML =
     (ed
       ? '<div class="edition group">' +
-        (ed.artwork ? '<img alt="" src="' + ed.artwork + '">' : '') +
+        (ed.artwork ? '<img alt="" src="' + imageURL(ed.artwork) + '">' : '') +
         '<div class="stack"><h2>' +
         h(ed.name) +
         '</h2><p>' +
@@ -795,7 +826,7 @@ function eventPage() {
           done = s.claimed[key]
         return (
           '<div class="panel stack">' +
-          (e.artwork ? '<img class="banner" src="' + e.artwork + '" alt="">' : '') +
+          (e.artwork ? '<img class="banner" src="' + imageURL(e.artwork) + '" alt="">' : '') +
           '<h2>' +
           h(e.name) +
           '</h2><small>' +
@@ -924,11 +955,11 @@ function settings() {
     ) +
     '<label><input type="checkbox" id="still" ' +
     (s.settings.still ? 'checked' : '') +
-    '>Animationen reduzieren</label>' +
+    '>Animationen reduzieren</label><label><input id="audio" type="checkbox" ' +
+    (s.settings.muted ? '' : 'checked') +
+    '>Soundeffekte</label>' +
     B('save', 'Speichern', 'Save', 'primary') +
-    '</div><div class="panel stack"><h2>Spielstand</h2><p>Nur auf diesem Gerät gespeichert. Vor dem Löschen von Browserdaten unbedingt sichern.</p>' +
-    B('backup', 'Sicherung herunterladen', 'Download') +
-    field('Spielstand importieren', '<input type="file" id="import" accept=".json">') +
+    '</div><div class="panel stack"><h2>Spielstand</h2><p>Deine Sammlung ist an dieses Browserprofil gebunden. Beim Löschen der Websitedaten geht der Spielstand verloren.</p>' +
     '<small>Katalog v' +
     catalog.version +
     ' · ' +
@@ -937,32 +968,6 @@ function settings() {
     B('refresh', 'Aktualisieren', 'RefreshCw') +
     '</div></div>'
   )
-}
-async function importSave(e) {
-  try {
-    const save = verify(d, JSON.parse(await e.target.files[0].text()))
-    check(
-      !Object.values(s.trades).some((x) => ['prepared', 'committed'].includes(x.status)),
-      'Zuerst offene Tauschaktionen klären.',
-    )
-    if (
-      confirm(
-        'Aktuellen Spielstand vollständig durch ' +
-          save.name +
-          ' mit ' +
-          save.cards.length +
-          ' Karten ersetzen?',
-      )
-    ) {
-      session.close()
-      s = await commit(db, s.revision, () => save)
-      channel.postMessage(s.revision)
-      render()
-      toast('Spielstand importiert')
-    }
-  } catch (err) {
-    toast('Import fehlgeschlagen · ' + err.message)
-  }
 }
 async function run(action) {
   check(!busy, 'Vorgang läuft.')
@@ -1033,10 +1038,10 @@ async function click(act, el) {
     const entry = await run({ type, key })
     reveal = {
       cards: entry.cards,
-      index: s.settings.still ? entry.cards.length : 0,
+      index: 0,
       pack: item(d.boosters, key).name,
     }
-    return revealView()
+    return opening(item(d.boosters, key), entry.cards.length, revealView)
   }
   if (type === 'next' || type === 'skip') {
     reveal.index = type === 'skip' ? reveal.cards.length : reveal.index + 1
@@ -1118,14 +1123,16 @@ async function click(act, el) {
       type: 'profile',
       name: $('#name').value,
       avatar: $('#avatar').value,
-      settings: { still: $('#still').checked },
+      settings: { still: $('#still').checked, muted: !$('#audio').checked },
     })
+    sound('reward')
     return toast('Gespeichert')
   }
-  if (type === 'backup') return download('Dentara.backup.json', s)
+
   if (type === 'refresh') return location.reload()
   if (['daily', 'event', 'buy', 'recycle'].includes(type)) {
     let e = await run({ type, key })
+    sound('reward')
     toast(
       type === 'buy'
         ? 'Booster gekauft'
@@ -1142,11 +1149,12 @@ function navigate() {
   scrollTo(0, 0)
 }
 async function start() {
+  installSfx()
   hook(click)
   db = await openDB('player')
   catalog = await load(db)
   d = catalog.data
-  s = await update(db, 'state', (current) => (current ? verify(d, current) : initial(d)))
+  s = await update(db, 'state', (current) => initialize(d, current))
   channel.onmessage = async () => {
     if (!busy) {
       s = await update(db, 'state')
@@ -1161,6 +1169,33 @@ async function start() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'code') $('button[data-act=redeem]').click()
   })
+  let startTouch
+  modal.addEventListener(
+    'touchstart',
+    (e) => {
+      startTouch = e.touches.length === 1 && e.target.closest('.reveal .single') ? e.touches[0] : null
+    },
+    { passive: true },
+  )
+  modal.addEventListener(
+    'touchend',
+    (e) => {
+      if (!startTouch) return
+      const finger = e.changedTouches[0]
+      const dx = finger.clientX - startTouch.clientX,
+        dy = finger.clientY - startTouch.clientY
+      startTouch = null
+      if (
+        Math.abs(dx) > 55 &&
+        Math.abs(dx) > Math.abs(dy) * 1.5 &&
+        modal.querySelector('.reveal .single')
+      ) {
+        if (e.cancelable) e.preventDefault()
+        click('next')
+      }
+    },
+    { passive: false },
+  )
   navigate()
   setInterval(() => {
     if (!modal.open && ['start', 'events', 'booster', 'evolution'].includes(route)) render()

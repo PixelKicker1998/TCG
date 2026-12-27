@@ -1,10 +1,26 @@
+import { theme, prepareImage, imageURL } from './images.js'
 import { keys, check, validate, hash, assets } from './rules.js'
 export function openDB(role) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('dentara-' + role + '-' + new URL('.', location.href).pathname, 2)
-    req.onupgradeneeded = () => {
-      for (const n of ['state', 'catalog'])
+    const req = indexedDB.open('dentara-' + role + '-' + new URL('.', location.href).pathname, 3)
+    req.onupgradeneeded = (event) => {
+      for (const n of ['state', 'catalog', 'previous', ...(role === 'editor' ? ['vault'] : [])])
         if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n)
+      // A one-time boundary between the pre-release catalog and the empty production catalog.
+      // Never discard earlier profiles or custom Studio work.
+      if (event.oldVersion > 0 && event.oldVersion < 3) {
+        const tx = req.transaction
+        for (const name of ['state', 'catalog']) {
+          const table = tx.objectStore(name),
+            old = table.get('current')
+          old.onsuccess = () => {
+            if (old.result) {
+              tx.objectStore('previous').put(old.result, name)
+              table.delete('current')
+            }
+          }
+        }
+      }
     }
     req.onsuccess = () => {
       const db = req.result
@@ -43,7 +59,7 @@ export function commit(db, revision, change) {
 export async function serialize(d, version) {
   let files = {},
     manifest = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       contentVersion: version,
       updatedAt: new Date().toISOString(),
       hashes: {},
@@ -58,7 +74,10 @@ export async function serialize(d, version) {
 }
 export async function readCatalog(read, last) {
   const m = JSON.parse(await read('data/manifest.json'))
-  check(m.schemaVersion === 1 && Number.isSafeInteger(m.contentVersion), 'Manifest ungültig.')
+  check(
+    m.schemaVersion === 2 && Number.isSafeInteger(m.contentVersion),
+    'Katalog nicht kompatibel. Zuerst die aktuelle Spieler-App bereitstellen.',
+  )
   if (last && m.contentVersion <= last.version) return last
   const data = {}
   await Promise.all(
@@ -88,30 +107,46 @@ export async function readCatalog(read, last) {
 }
 export async function load(db) {
   const old = await update(db, 'catalog')
-  try {
-    const get = async (p) => {
-      let r = await fetch(p, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
-      check(r.ok, 'Datei fehlt: ' + p)
-      return r
-    }
-    const next = await readCatalog(async (p) => (await get(p)).text(), old)
-    if (next === old) return next
-    const paths = [...assets(next.data), 'assets/sky.webp', 'assets/packs.webp']
-    const cache = await caches.open('media-' + location.pathname.replace(/index.html$/, ''))
+  async function get(p) {
+    const r = await fetch(p, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+    check(r.ok, 'Datei fehlt: ' + p)
+    return r
+  }
+  const cache = await caches.open('media-v2-' + new URL('.', location.href).pathname)
+  async function images(paths) {
     const worker = async () => {
       while (paths.length) {
-        let p = paths.pop()
-        if (await cache.match(p)) continue
-        let r = await get(p)
-        const image = await createImageBitmap(await r.clone().blob())
-        image.close()
+        const p = paths.pop()
+        if (imageURL(p)) continue
+        const hit = await cache.match(p)
+        if (hit) {
+          try {
+            await prepareImage(p, hit)
+            continue
+          } catch {
+            await cache.delete(p)
+          }
+        }
+        const r = await get(p)
+        await prepareImage(p, r.clone())
         await cache.put(p, r)
       }
     }
-    await Promise.all(Array.from({ length: 5 }, worker))
-    return await update(db, 'catalog', (current) => (current?.version > next.version ? current : next))
+    await Promise.all(Array.from({ length: 4 }, worker))
+  }
+  await images([...theme])
+  try {
+    const next = await readCatalog(async (p) => (await get(p)).text(), old)
+    await images(assets(next.data))
+    if (next === old) return next
+    const result = await update(db, 'catalog', (current) =>
+      current?.version > next.version ? current : next,
+    )
+    if (result.version !== next.version) await images(assets(result.data))
+    return result
   } catch (e) {
-    if (old) return { ...old, warning: e.message }
-    throw e
+    if (!old) throw e
+    await images(assets(old.data))
+    return { ...old, warning: e.message }
   }
 }

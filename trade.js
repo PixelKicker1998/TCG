@@ -1,4 +1,5 @@
 import './peer.min.js'
+import { show } from './shared/ui.js'
 import { uid, check, item, random } from './shared/rules.js'
 import { free, copies, validCard } from './shared/game.js'
 import { btn as B, esc as h, toast, $, face, options } from './shared/ui.js'
@@ -200,6 +201,7 @@ export function trade({ get, render, run }) {
     }
     if (local()) return
     if (m.kind === 'offer') {
+      document.querySelector('dialog:has(.tradeZoom)')?.close()
       check(Array.isArray(m.cards) && m.cards.length <= 50 && typeof m.rev === 'string')
       for (const c of m.cards) validCard(d, c)
       other = { rev: m.rev, cards: m.cards }
@@ -239,6 +241,22 @@ export function trade({ get, render, run }) {
       sharing = true
       send('share')
       if (theirs) share()
+    }
+    if (key === 'see') {
+      const [side, n] = id.split('-'),
+        x = (side === 'me' ? me : other)?.cards[+n]
+      check(x, 'Angebot wurde geändert.')
+      const c = item(get().d.cards, x.cardId)
+      show(
+        '<div class="stack tradeZoom"><h2>' +
+          h(c.name) +
+          '</h2>' +
+          face(get().d, c, x.variantId) +
+          '<p>' +
+          h(item(get().d.variants, x.variantId).name) +
+          '</p></div>',
+      )
+      return
     }
     if (key === 'category') filter = $('#tag').value
     if (key === 'pick' && !reserved()) {
@@ -303,11 +321,25 @@ export function trade({ get, render, run }) {
       o.cards.length +
       ' · ' +
       (yes ? 'Bestätigt' : 'Offen') +
-      '</b>' +
-      o.cards
-        .map((x) => h(item(d.cards, x.cardId).name) + ' · ' + h(item(d.variants, x.variantId).name))
-        .join('<br>') +
-      '</div>'
+      '</b><div class="offers">' +
+      (o.cards
+        .map((x, i) => {
+          const c = item(d.cards, x.cardId),
+            v = item(d.variants, x.variantId)
+          return buttons(
+            'see:' + (o === me ? 'me' : 'partner') + '-' + i,
+            face(d, c, x.variantId) +
+              '<small>' +
+              h(c.name) +
+              '</small><small>' +
+              h(v.name) +
+              '</small>',
+            '',
+            'tile',
+          )
+        })
+        .join('') || '<small>Noch keine Karten ausgewählt</small>') +
+      '</div></div>'
     return (
       html +
       '<div class="cols">' +

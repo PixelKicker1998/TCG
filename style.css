@@ -119,7 +119,7 @@ main.wrap {
 .hero {
   background:
     linear-gradient(95deg, #060d20b0, #09122a00 72%),
-    url(assets/sky.webp) center/cover;
+    var(--sky) center/cover;
   isolation: isolate;
   position: relative;
   display: flex;
@@ -319,15 +319,6 @@ progress::-webkit-progress-value {
   object-fit: contain;
   margin: 8px 0;
 }
-.shop article:nth-child(2) img {
-  filter: hue-rotate(210deg);
-}
-.shop article:nth-child(3) img {
-  filter: hue-rotate(58deg);
-}
-.shop article:nth-child(4) img {
-  filter: sepia(0.7);
-}
 .shop h2 {
   text-align: center;
 }
@@ -385,21 +376,6 @@ progress::-webkit-progress-value {
 }
 .single .glow {
   animation: rare 0.9s;
-}
-.single.first:before {
-  content: '';
-  position: absolute;
-  inset: -1%;
-  background: url(assets/packs.webp) center/contain no-repeat;
-  z-index: 5;
-  animation: open 0.6s forwards;
-}
-@keyframes open {
-  to {
-    opacity: 0;
-    transform: scale(1.45);
-    visibility: hidden;
-  }
 }
 @keyframes rare {
   50% {
@@ -560,8 +536,7 @@ progress::-webkit-progress-value {
     padding: 17px 12px 21px;
     background-position: 74% center;
     border-radius: 15px;
-    background-image:
-      linear-gradient(0deg, #060c1f 0%, #09122ac9 42%, transparent 80%), url(assets/sky.webp);
+    background-image: linear-gradient(0deg, #060c1f 0%, #09122ac9 42%, transparent 80%), var(--sky);
   }
   .intro {
     width: 100%;
@@ -642,11 +617,7 @@ progress::-webkit-progress-value {
     font-size: 20px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .single.first:before {
-    display: none;
-  }
-}
+
 .edition {
   grid-column: 1/-1;
 }
@@ -658,4 +629,103 @@ progress::-webkit-progress-value {
 }
 .edition .stack {
   gap: 4px;
+}
+
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 12px;
+  max-height: 42dvh;
+  overflow: auto;
+  padding: 6px;
+}
+.offers .tile {
+  max-width: 118px;
+  align-self: start;
+}
+.offers small {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.offers small:last-child {
+  color: var(--gold);
+}
+.offers > small {
+  grid-column: 1/-1;
+}
+.tradeZoom .card {
+  width: min(60vw, 280px, 41dvh);
+  margin: auto;
+}
+.reveal .all .card,
+.reveal.all .card {
+  animation: deal 0.45s backwards;
+}
+.reveal.all .cards > div:nth-child(2n) .card {
+  animation-delay: 0.06s;
+}
+.reveal.all .cards > div:nth-child(3n) .card {
+  animation-delay: 0.13s;
+}
+@keyframes deal {
+  from {
+    transform: translateY(25px) rotateY(58deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 800px) {
+  .avatar > svg:first-child {
+    display: block;
+  }
+}
+@media (max-width: 375px) {
+  .avatar {
+    min-width: 28px;
+  }
+  .tools {
+    gap: 4px;
+  }
+}
+
+.reveal .single {
+  display: block;
+  touch-action: pan-y pinch-zoom;
+  perspective: 900px;
+}
+.reveal .single .card {
+  animation: unfold 0.52s cubic-bezier(0.15, 0.9, 0.3, 1) both;
+}
+.reveal .single .card.glow {
+  animation:
+    unfold 0.52s cubic-bezier(0.15, 0.9, 0.3, 1) both,
+    rare 0.9s;
+}
+.reveal .single .card:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, #fff5, transparent 65%) center/250% 100%;
+  animation: sheen 0.85s both;
+}
+@keyframes sheen {
+  from {
+    background-position: 120% center;
+  }
+  to {
+    background-position: -20% center;
+  }
+}
+@keyframes unfold {
+  from {
+    transform: translateZ(-65px) rotateY(-27deg);
+  }
+}
+@media (max-width: 1050px) {
+  nav {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    backdrop-filter: blur(16px);
+  }
 }

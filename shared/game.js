@@ -21,10 +21,22 @@ export function initial(d) {
     settings: {},
     streak: 0,
     lastDay: -1,
+    awaitingLaunch: !d.cards.length && !d.boosters.length && !d.economy.start.length,
   }
   reward(d, s, d.economy.start, 'start')
   award(d, s, Date.now())
   return s
+}
+export function initialize(d, current) {
+  if (!current) return initial(d)
+  verify(d, current)
+  if (current.awaitingLaunch && (d.economy.start.length || d.cards.length || d.boosters.length)) {
+    reward(d, current, d.economy.start, 'start')
+    current.awaitingLaunch = false
+    award(d, current, Date.now())
+    current.revision++
+  }
+  return current
 }
 export function migrate(s) {
   if (s.schema === 1) {

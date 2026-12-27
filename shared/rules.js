@@ -13,8 +13,7 @@ export const item = (rows, id) =>
   )
 export const number = (n, min = 0, max = 1e9) =>
   check(Number.isSafeInteger(n) && n >= min && n <= max, 'Ungültige Anzahl oder Kosten: ' + n)
-export const validPath = (p) =>
-  typeof p === 'string' && /^assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpe?g)$/.test(p)
+export const validPath = (p) => typeof p === 'string' && /^assets\/(?:[\w-]+\/)*[\w-]+\.dta$/.test(p)
 export const assets = (d) => [
   ...new Set(
     lists
@@ -330,7 +329,7 @@ export function validate(d) {
   rewards(e.daily)
   rewards(e.streak)
   number(e.interval, 1, 365)
-  check(d.config.title && e.name && d.boosters.length && d.cards.length, 'Grundeinstellungen fehlen.')
+  check(d.config.title && e.name, 'Grundeinstellungen fehlen.')
   return warnings
 }
 export function published(d) {

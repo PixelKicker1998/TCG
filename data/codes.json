@@ -84,5 +84,32 @@
     "start": "",
     "end": "",
     "codeHash": "e395ea8066cd12eba203462e78f7ddea5ca90554bae0c426ea1d246c40e833d2"
+  },
+  {
+    "rewards": [
+      {
+        "type": "currency",
+        "quantity": 1000
+      }
+    ],
+    "enabled": true,
+    "id": "codes-0b8b732d",
+    "start": "",
+    "end": "",
+    "codeHash": "f77e7b233ed50d502dea985aeca7e1b948b8823692aa7abea02deacb7b99c4c7"
+  },
+  {
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 5,
+        "boosterId": "boosters-10be4138"
+      }
+    ],
+    "enabled": true,
+    "id": "codes-f833147d",
+    "start": "",
+    "end": "",
+    "codeHash": "faad73056f9b341de4b119159a9b4802025d136c89ad2f81c200f3b06dd22e64"
   }
 ]

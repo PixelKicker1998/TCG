@@ -24,7 +24,9 @@ import {
   random,
   validPath,
   pool,
-  ordered,
+  range,
+  draw,
+  prepare,
 } from './shared/rules.js'
 import { openDB, load, update, commit } from './shared/store.js'
 import {
@@ -46,7 +48,8 @@ import {
 } from './shared/ui.js'
 import { sections, form, read, line, lineVisibility, blank } from './forms.js'
 import { upload, crop, dataUrl } from './media.js'
-import { trees } from './shared/tree.js'
+import { tiers, tier, normalize } from './shared/tiers.js'
+import { choicesGrid } from './forms.js'
 import { github } from './github.js'
 
 let tokenSaved = false,
@@ -67,9 +70,17 @@ const src = (p) => (validPath(p) ? state.media[p] || imageURL(p) : '')
 const media = () => [...new Set([...Object.keys(state.media), ...starter])]
 function galleries() {
   for (const select of document.querySelectorAll('.imagefield select')) {
+    select.hidden = true
+    const parent = select.closest('.imagefield')
+    parent.querySelector('details')?.remove()
     const box = document.createElement('details')
     box.innerHTML =
-      '<summary>Bild auswählen</summary><div class="gallery">' +
+      '<summary>' +
+      (select.value
+        ? '<img class="selectedArt" alt="" src="' + src(select.value) + '"> Bild ändern'
+        : 'Bild auswählen') +
+      '</summary><div class="gallery">' +
+      B('useImage:', 'Kein Bild', '', 'bare') +
       media()
         .map((p) =>
           B(
@@ -87,12 +98,7 @@ function galleries() {
 const control = (key) =>
   B('nav:' + key, sections[key][0], sections[key][1], 'plain ' + (key === section ? 'active' : ''))
 
-const label = (k, x) =>
-  k === 'evolutions'
-    ? item(d.cards, x.resultCardId).name
-    : k === 'codes'
-      ? state.plain[x.id] || x.id
-      : x.name
+const label = (k, x) => (k === 'codes' ? state.plain[x.id] || x.id : x.name)
 const enabled = (x) =>
   x.archived || x.status === 'archived'
     ? 'Archiviert'
@@ -178,15 +184,13 @@ function render() {
         }),
     )
   if (section === 'config' || section === 'economy') {
-    lineVisibility($('#form'))
+    lineVisibility($('#form'), d, src)
     galleries()
-    $('#form').oninput = () => lineVisibility($('#form'))
+    $('#form').oninput = () => lineVisibility($('#form'), d, src)
   }
 }
 const milestones = [
   ['editions', 'Edition', 'Lege die erste Sammlung an.'],
-  ['rarities', 'Seltenheit', 'Bestimme Farbe und Ziehgewicht.'],
-  ['variants', 'Variante', 'Lege eine ziehbare Grundvariante an.'],
   ['cards', 'Karte', 'Lade ein Motiv hoch und wähle den Status „Veröffentlicht“.'],
   ['boosters', 'Booster', 'Wähle die Karten für dein erstes Pack.'],
 ]
@@ -203,7 +207,7 @@ function onboarding() {
     B('watch', 'Öffnung ansehen', 'Sparkles') +
     '</div></div><div class="spread"><h2>Erste Schritte</h2><small>' +
     milestones.filter(([k]) => d[k].length).length +
-    ' / 5</small></div><div class="stack setup">' +
+    ' / 3</small></div><div class="stack setup">' +
     milestones
       .map(([k, label, helper], i) =>
         B(
@@ -224,8 +228,30 @@ function onboarding() {
     '</div>'
   )
 }
+function gallery() {
+  const c = d.cards[0] || { name: d.config.title, artwork: 'shared/sky.dta' }
+  return (
+    '<section class="stack"><h2>Seltenheiten</h2><p>Lege die Grenzen pro Karte fest. Fünf gleiche Karten ergeben die nächste Stufe bis Legendary. Holographic gibt es nur in Spezialboostern und über Codes.</p><div class="cards ranks">' +
+    tiers
+      .map(
+        (t) =>
+          '<div>' +
+          face(d, c, t.id, true, (p) => src(p) || imageURL(p)) +
+          '<b style="color:' +
+          t.color +
+          '">' +
+          t.name +
+          '</b><small>' +
+          num(t.points) +
+          (t.points === 1 ? ' Punkt' : ' Punkte') +
+          '</small></div>',
+      )
+      .join('') +
+    '</div></section>'
+  )
+}
 function dashboard() {
-  if (nextStep()) return onboarding()
+  if (nextStep()) return onboarding() + gallery()
   return (
     '<div class="panel welcome stack"><h2>Dein Kartenstudio</h2><p>Lokaler Entwurf · Stand ' +
     state.revision +
@@ -234,7 +260,7 @@ function dashboard() {
     B('watch', 'Öffnung ansehen', 'Sparkles') +
     B('nav:github', 'Veröffentlichung vorbereiten', 'Upload') +
     '</div></div><div class="grid">' +
-    ['cards', 'boosters', 'editions', 'events', 'evolutions', 'codes']
+    ['cards', 'boosters', 'editions', 'events', 'achievements', 'codes']
       .map((k) =>
         B(
           'nav:' + k,
@@ -251,7 +277,8 @@ function dashboard() {
       .slice(0, 6)
       .map((c) => B('edit:cards:' + c.id, face(d, c, null, true, src), '', 'tile'))
       .join('') +
-    '</div>'
+    '</div>' +
+    gallery()
   )
 }
 function catalogList() {
@@ -263,7 +290,6 @@ function catalogList() {
       : '') +
     (k === 'codes' ? B('csv', 'CSV exportieren', 'Download') : '') +
     '</div>' +
-    (k === 'evolutions' ? graph() : '') +
     '<div class="catalog">' +
     d[k]
       .map((x) => {
@@ -288,6 +314,15 @@ function catalogList() {
           h(x.id) +
           ' · ' +
           enabled(x) +
+          (k === 'cards'
+            ? ' · ' +
+              range(x)
+                .map((t) => '<span style="color:' + t.color + '">' + t.name + '</span>')
+                .join(' · ')
+            : k === 'boosters'
+              ? (x.special ? ' · Spezialbooster' : '') +
+                (x.bonus ? ' · +' + num(x.bonus) + ' ' + h(d.economy.name) : '')
+              : '') +
           '</small></div></div><div class="row">' +
           (k === 'boosters'
             ? B('watch:' + x.id, 'Vorschau', 'Eye') +
@@ -305,46 +340,17 @@ function catalogList() {
     '</div>'
   )
 }
-function graph() {
-  return (
-    trees(d, { src, link: (c) => 'edit:cards:' + c.id }) +
-    '<details open><summary>Evolutionswege</summary><div class="stack graph">' +
-    ordered(d)
-      .filter((c) => d.evolutions.some((x) => x.resultCardId === c.id))
-      .map((c) =>
-        d.evolutions
-          .filter((r) => r.resultCardId === c.id)
-          .map(
-            (r) =>
-              '<div class="row"><small>' +
-              h(c.family) +
-              '</small>' +
-              r.ingredients
-                .map((i) =>
-                  B('edit:cards:' + i.cardId, i.quantity + ' × ' + h(item(d.cards, i.cardId).name)),
-                )
-                .join(' + ') +
-              I('ArrowRight') +
-              B('edit:evolutions:' + r.id, h(c.name), '', 'primary') +
-              '</div>',
-          )
-          .join(''),
-      )
-      .join('') +
-    '</div></details>'
-  )
-}
 function settings() {
   return (
     '<div class="panel stack" id="form">' +
-    form(section, d[section], d, media()) +
+    form(section, d[section], d, media(), false, src) +
     B('saveSettings', 'Speichern', 'Save', 'primary') +
     '</div>'
   )
 }
 function editor(k, id, duplicate = false, seed = {}) {
   if (k === 'cards') {
-    const missing = milestones.slice(0, 3).filter(([key]) => !d[key].length)
+    const missing = milestones.slice(0, 1).filter(([key]) => !d[key].length)
     if (missing.length)
       return show(
         '<div class="stack"><h2>Vor der ersten Karte</h2><p>Diese Grundlagen fehlen noch.</p>' +
@@ -352,10 +358,7 @@ function editor(k, id, duplicate = false, seed = {}) {
           '</div>',
       )
   }
-  if (
-    ['evolutions', 'boosters'].includes(k) &&
-    !d.cards.some((c) => c.status === 'published' && c.obtainable)
-  )
+  if (k === 'boosters' && !d.cards.some((c) => c.status === 'published' && c.obtainable))
     return show(
       '<div class="stack"><h2>Karten fehlen</h2><p>Lege zuerst eine veröffentlichte, ziehbare Karte an.</p>' +
         B('nav:cards', 'Karten verwalten', 'Layers') +
@@ -387,7 +390,7 @@ function editor(k, id, duplicate = false, seed = {}) {
           '<input type="number" id="amountCodes" min="1" max="1000" value="1">',
         )
       : '') +
-    form(k, x, d, media(), fresh) +
+    form(k, x, d, media(), fresh, src) +
     '</div>'
   show(
     '<div class="stack"><h2>' +
@@ -397,15 +400,7 @@ function editor(k, id, duplicate = false, seed = {}) {
         ? '<div class="split">' +
           html +
           '<div class="stack preview"><div id="preview"></div>' +
-          field('Variantenansicht', '<select id="variant">' + options(d.variants) + '</select>') +
           '<div id="auto"></div>' +
-          (fresh
-            ? ''
-            : B('toRecipe:' + id, 'Rezept anlegen', 'GitBranch') +
-              d.evolutions
-                .filter((r) => r.resultCardId === id)
-                .map((r) => B('edit:evolutions:' + r.id, 'Rezept ' + h(r.id), 'Pencil'))
-                .join('')) +
           '</div></div>'
         : html) +
       '<div class="row footer">' +
@@ -415,28 +410,60 @@ function editor(k, id, duplicate = false, seed = {}) {
     k === 'cards' ? 'wide' : '',
   )
   const root = $('#form')
-  root.oninput = () => {
-    lineVisibility(root)
+  root.oninput = (e) => {
+    if (['minimum', 'maximum'].includes(e.target.name)) {
+      const min = root.querySelector('[name=minimum]:checked'),
+        max = root.querySelector('[name=maximum]:checked')
+      if (tier(min.value).order > tier(max.value).order)
+        root.querySelector(
+          '[name="' + (e.target === min ? 'maximum' : 'minimum') + '"][value="' + e.target.value + '"]',
+        ).checked = true
+      edit.preview = e.target.value
+    }
+    lineVisibility(root, d, src)
     preview()
   }
-  lineVisibility(root)
+  lineVisibility(root, d, src)
   preview()
   galleries()
 }
 function preview() {
   if (!$('#preview')) return
   const x = read('cards', edit.x, $('#form'))
-  $('#preview').innerHTML = x.artwork
-    ? face(d, x, $('#variant').value, true, src)
-    : '<div class="card hiddenCard">' + logo + '</div>'
-  $('#variant').onchange = preview
+  const allowed = range(x)
+  if (!allowed.some((t) => t.id === edit.preview)) edit.preview = x.minimum
+  $('#preview').innerHTML = face(
+    d,
+    { ...x, name: x.name || d.config.title },
+    edit.preview,
+    true,
+    x.artwork ? src : () => imageURL('shared/sky.dta'),
+  )
+  const weights = allowed.reduce((n, t) => n + t.weight, 0)
   $('#auto').innerHTML =
-    '<small>Im Ziehpool von ' +
+    '<small>Rahmenvorschau</small>' +
+    choicesGrid('previewTier', allowed, edit.preview) +
+    '<small>' +
+    allowed
+      .map(
+        (t) =>
+          t.name +
+          ' ' +
+          (t.weight
+            ? ((100 * t.weight) / weights).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %'
+            : '· Spezialbooster oder Code'),
+      )
+      .join(' · ') +
+    '</small><br><small>Im Ziehpool von ' +
     (d.boosters
       .filter((b) => pool({ ...d, cards: [x] }, b).length)
       .map((b) => h(b.name))
       .join(', ') || 'keinem Booster') +
     '</small>'
+  $('#auto').onchange = (e) => {
+    edit.preview = e.target.value
+    preview()
+  }
 }
 function assign(data, c, packs, append) {
   for (const b of data.boosters) {
@@ -453,9 +480,8 @@ async function submit() {
   if (k === 'bulk') {
     for (const id of selected) {
       let c = item(next.cards, id)
-      for (const key of ['editionId', 'rarityId', 'status']) if (obj[key]) c[key] = obj[key]
-      for (const key of ['categoryIds', 'availableVariants'])
-        c[key] = [...new Set([...c[key], ...obj[key]])]
+      for (const key of ['editionId', 'status']) if (obj[key]) c[key] = obj[key]
+      for (const key of ['categoryIds']) c[key] = [...new Set([...c[key], ...obj[key]])]
       assign(next, c, obj.packs, true)
     }
   } else if (k === 'codes' && fresh) {
@@ -536,6 +562,7 @@ document.addEventListener('change', async (e) => {
     const [row] = await upload(e.target.files, 1600, state.media)
     const select = $('[name="' + key + '"]')
     select.innerHTML = options(media(), row.path, 'Kein Bild')
+    galleries()
     preview()
   } catch (e) {
     alert(e.message)
@@ -569,9 +596,8 @@ function simulate(id) {
         .map(
           ([id, f]) =>
             '<div class="spread">' +
-            h(item(d[k], id).name) +
+            h(k === 'rarities' ? tier(id).name : item(d[k], id).name) +
             '<small>' +
-            (k === 'rarities' ? 'Basis ' + ((r.expected[id] || 0) * 100).toFixed(2) + ' % · ' : '') +
             num(f) +
             ' × · ' +
             ((100 * f) / (n * b.size)).toFixed(2) +
@@ -584,12 +610,9 @@ function simulate(id) {
       ' Karten · ' +
       r.repeats.toFixed(2) +
       ' Duplikate pro Pack</b><p>' +
-      (b.minimum
-        ? 'Mindestseltenheit erreicht · ' + num(r.met) + ' / ' + num(n)
-        : 'Keine Mindestseltenheit') +
+      (b.bonus ? num(r.bonus) + ' ' + h(d.economy.name) + ' insgesamt' : 'Kein Geldbonus') +
       '</p>' +
       showStats('rarities', 'Seltenheiten') +
-      showStats('variants', 'Varianten') +
       showStats('cards', 'Karten')
   }
   worker.postMessage({ d, b, n })
@@ -609,7 +632,7 @@ async function restore(e) {
       x.schema === 1 && x.plain?.constructor === Object && x.media?.constructor === Object,
       'Ungültige Studio-Sicherung',
     )
-    validate(x.data)
+    validate(normalize(x.data))
     for (const [id, c] of Object.entries(x.plain)) {
       check(/^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(id) && /^[A-Z]{6}$/.test(c))
       const row = x.data.codes.find((x) => x.id === id)
@@ -718,13 +741,7 @@ async function review() {
     data = published(d),
     message = $('#message').value.trim()
   check(message, 'Commit-Nachricht fehlt.')
-  for (const k of ['cards', 'boosters', 'variants'])
-    for (const x of remote[k]) {
-      let y = item(data[k], x.id)
-      if (k === 'cards')
-        for (const v of x.availableVariants)
-          check(y.availableVariants.includes(v), 'Veröffentlichte Variante erhalten · ' + x.name)
-    }
+  for (const k of ['cards', 'boosters']) for (const x of remote[k]) item(data[k], x.id)
   const changed = Object.keys(data).filter((k) => JSON.stringify(data[k]) !== JSON.stringify(remote[k]))
   let summary = ''
   for (const k of changed) {
@@ -803,11 +820,27 @@ async function click(act, el) {
     const pack = k ? item(d.boosters, k) : d.boosters[0] || { name: d.config.title, size: 5 }
     return opening(
       pack,
-      pack.size,
+      pack.size + Number(!!pack.bonus),
       () => {
         sound('reward')
         show(
           '<div class="stack"><h2>Öffnungsvorschau</h2><p>Die Vorschau verändert keine Bestände.</p>' +
+            (pack.id
+              ? '<div class="cards sample">' +
+                draw(prepare(d, pack))
+                  .map((c) => face(d, item(d.cards, c.cardId), c.variantId, true, src))
+                  .join('') +
+                (pack.bonus
+                  ? '<div class="sampleMoney">' +
+                    I('Coins', 35) +
+                    ' +' +
+                    num(pack.bonus) +
+                    ' ' +
+                    h(d.economy.name) +
+                    '</div>'
+                  : '') +
+                '</div>'
+              : '') +
             B('watch' + (k ? ':' + k : ''), 'Erneut ansehen', 'RefreshCw', 'primary') +
             '</div>',
         )
@@ -830,7 +863,7 @@ async function click(act, el) {
   if (a === 'useImage') {
     const select = el.closest('.imagefield').querySelector('select')
     select.value = k
-    el.closest('details').open = false
+    galleries()
     preview()
     return
   }
@@ -839,26 +872,30 @@ async function click(act, el) {
     selected.clear()
     section = k
     render()
+    $('#content').classList.add('routeIn')
     scrollTo(0, 0)
     return
   }
   if (a === 'newCard') return editor('cards')
   if (a === 'new') return editor(section)
   if (a === 'edit') return editor(k, id)
-  if (a === 'toRecipe') {
-    if (confirm('Ungespeicherte Eingaben verwerfen und Rezept erstellen?'))
-      editor('evolutions', null, false, { resultCardId: k })
-    return
-  }
   if (a === 'duplicate') return editor('cards', k, true)
   if (a === 'bulk') {
     check(selected.size, 'Zuerst Karten auswählen.')
     return editor('bulk')
   }
+  if (a === 'part') {
+    const picker = el.closest('[data-choices]')
+    picker.querySelector('input').value = id
+    for (const btn of picker.querySelectorAll('button'))
+      btn.setAttribute('aria-pressed', String(btn === el))
+    lineVisibility(el.closest('.parts'), d, src)
+    return
+  }
   if (a === 'add') {
     const node = $('[data-key="' + k + '"]')
-    node.insertAdjacentHTML('beforeend', line(d, k))
-    lineVisibility(node)
+    node.insertAdjacentHTML('beforeend', line(d, k, {}, edit?.k === 'codes' && modal.open, src))
+    lineVisibility(node, d, src)
     return
   }
   if (a === 'remove') {
@@ -941,14 +978,11 @@ async function click(act, el) {
     const old = await client.load(k, media())
     for (const group of [
       'editions',
-      'rarities',
-      'variants',
       'categories',
       'events',
       'cards',
       'boosters',
       'codes',
-      'evolutions',
       'achievements',
     ]) {
       for (const row of remote[group]) {
@@ -960,14 +994,8 @@ async function click(act, el) {
               ? { status: 'archived' }
               : 'enabled' in row
                 ? { enabled: false }
-                : group === 'variants' || group === 'rarities'
-                  ? {}
-                  : { archived: true }),
+                : { archived: true }),
           })
-        else if (group === 'cards')
-          previous.availableVariants = [
-            ...new Set([...previous.availableVariants, ...row.availableVariants]),
-          ]
       }
     }
     validate(old.data)
@@ -1027,7 +1055,7 @@ async function start() {
         target: previous || { owner: '', repo: '', branch: 'main', folder: '', url: '' },
       },
   )
-  d = state.data
+  d = normalize(state.data)
   render()
 }
 start().catch(fail)

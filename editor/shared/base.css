@@ -375,32 +375,61 @@ dialog.wide {
   box-shadow: inset 0 0 12px 1px #0009;
   z-index: -2;
 }
-.lineframe {
-  position: absolute;
-  inset: 2.5%;
-  border: 1px solid color-mix(in srgb, var(--rare) 62%, transparent);
+.card.framed {
+  border: none;
+  --shine: color-mix(in srgb, var(--rare), white 65%);
+  background: color-mix(in srgb, var(--rare) 27%, #060814);
+}
+.card.framed img {
+  inset: 2.5% 3.5%;
+  width: 93%;
+  height: 95%;
   border-radius: 4%;
-  mask: linear-gradient(black, transparent 27%, transparent 69%, black);
 }
-.lineframe:before,
-.lineframe:after {
-  content: '✦';
+.metal {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   color: var(--rare);
-  top: -4.5cqw;
-  left: -3.3cqw;
-  font-size: 9cqw;
-  text-shadow: 0 0 4px #000;
+  filter: drop-shadow(0 1px 2px #03030a);
+  pointer-events: none;
 }
-.lineframe:after {
-  left: auto;
-  right: -3.3cqw;
+.framed:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    #fff9,
+    transparent 16%,
+    #0004 27%,
+    transparent 40%,
+    #fff8 52%,
+    transparent 69%,
+    #0005 78%,
+    #fff8
+  );
+  mix-blend-mode: overlay;
+  mask:
+    linear-gradient(white, white) content-box,
+    linear-gradient(white, white);
+  mask-composite: exclude;
+  padding: 3.5%;
+  border-radius: inherit;
+}
+.framed.legendary,
+.framed.holographic {
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--rare) 23%, transparent),
+    0 6px 15px #0009;
 }
 .cardname {
   position: absolute;
   bottom: 13.6%;
-  left: 2%;
-  width: 96%;
+  left: 9%;
+  width: 82%;
   font:
     600 9.6cqw/1 Georgia,
     serif;
@@ -410,7 +439,7 @@ dialog.wide {
 }
 .rarity {
   position: absolute;
-  bottom: 5.7%;
+  bottom: 6.4%;
   width: 100%;
   display: flex;
   align-items: center;
@@ -421,65 +450,83 @@ dialog.wide {
     sans-serif;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--rare);
+  color: var(--shine);
+  font-size: 4.7cqw;
 }
 .rarity:before,
 .rarity:after {
   content: '';
   height: 1px;
-  width: 12%;
+  width: 8%;
   background: linear-gradient(90deg, transparent, currentColor);
 }
 .rarity:after {
   transform: scaleX(-1);
 }
-.rarity i {
-  width: 4cqw;
-  height: 4cqw;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
-  transform: rotate(45deg);
-  margin-right: -1cqw;
-}
-.full {
-  border: 0;
-}
 .full img {
   object-fit: contain;
 }
-.foil {
+.holographic .foil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 30%, var(--variant), #fff, transparent 70%)
-    var(--x, 30%) var(--y, 50%) / 245% 235%;
-  opacity: var(--strength);
-  mix-blend-mode: color-dodge;
+  mix-blend-mode: screen;
   pointer-events: none;
+  background:
+    repeating-linear-gradient(130deg, #ffffff06 1px, #0000 3px),
+    linear-gradient(
+        118deg,
+        transparent 15%,
+        #9187ff77 26%,
+        #6fefff66 34%,
+        #ffbaff99 40%,
+        #ffe8a355 46%,
+        #fff9 49%,
+        #76ffd457 52%,
+        #8290ff88 58%,
+        transparent 77%
+      )
+      100% 50% / 350% 100%;
+  animation: spectrum 4.6s ease-in-out infinite alternate;
 }
-.holo,
-.prism,
-.animated,
-.reverse {
-  background: conic-gradient(
-    from 25deg at var(--x, 30%) var(--y, 50%),
-    #93ffff,
-    #f789ca,
-    #faff86,
-    #8cdfff,
-    #ff8fbe,
-    #93ffff
-  );
+.holographic .foil:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(112deg, transparent 36%, #ffffff66 38%, transparent 40%, #fff8 42%, transparent 47%)
+      100% 50% / 350% 100%,
+    radial-gradient(ellipse at 42% 32%, #fff8, transparent 8%) 0 0 / 17% 24%;
+  animation: glint 4.6s ease-in-out infinite alternate;
 }
-.reverse {
-  mask: radial-gradient(transparent 35%, #000);
+@keyframes glint {
+  0% {
+    opacity: 0.05;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.2;
+    background-position:
+      0 50%,
+      5% 2%;
+  }
 }
-.animated {
-  animation: shimmer 3s ease-in-out infinite alternate;
+.holographic .metal {
+  animation: ice 3s ease-in-out infinite alternate;
 }
-@keyframes shimmer {
+@keyframes spectrum {
   to {
-    filter: hue-rotate(270deg);
-    transform: scale(1.5);
+    background-position:
+      0 0,
+      0% 50%;
+    filter: hue-rotate(70deg);
+  }
+}
+@keyframes ice {
+  to {
+    color: #d5c4ff;
+    filter: drop-shadow(0 0 3px #aafaff) brightness(1.14);
   }
 }
 .hiddenCard {
@@ -552,26 +599,6 @@ dialog.wide {
   transition: none !important;
   animation: none !important;
 }
-.treeScroll {
-  overflow: auto;
-}
-.tree {
-  position: relative;
-  margin: 0 auto;
-}
-.node {
-  position: absolute;
-  width: 92px;
-}
-.node.ready {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-  border-radius: 6%;
-  box-shadow: 0 0 16px #f7c87466;
-}
-.node .tile:disabled {
-  opacity: 1;
-}
 .cardname {
   overflow-wrap: anywhere;
 }
@@ -624,6 +651,19 @@ textarea,
 img,
 svg {
   -webkit-user-drag: none;
+}
+dialog[open] > .stack:not(.reveal),
+details[open] > :not(summary),
+#extra:not([hidden]),
+.routeIn,
+nav.open {
+  animation: glide 0.29s cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+@keyframes glide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 dialog[open] {
   animation: present 0.22s ease-out;

@@ -1,8 +1,8 @@
 const path = new URL(self.registration.scope).pathname,
   prefix = 'shell-' + encodeURIComponent(path) + ':',
-  shell = prefix + '9c1a202175d0',
+  shell = prefix + '7677efc7cbea',
   media = 'media-v2-' + path
-self.addEventListener('install', (e) => e.waitUntil(caches.open(shell).then((c) => c.addAll(["./","forms.js","github.js","icon192.png","icon512.png","index.html","main.js","manifest.webmanifest","media.js","simulator.js","style.css","vault.js","shared/base.css","shared/cinzel-license.txt","shared/cinzel.woff2","shared/foil.dta","shared/foil.wav","shared/game.js","shared/icons.js","shared/images.js","shared/lucide-license.txt","shared/opening.css","shared/opening.js","shared/packs.dta","shared/rules.js","shared/sky.dta","shared/sound.js","shared/store.js","shared/tree.js","shared/ui.js"]))))
+self.addEventListener('install', (e) => e.waitUntil(caches.open(shell).then((c) => c.addAll(["./","forms.js","github.js","icon192.png","icon512.png","index.html","main.js","manifest.webmanifest","media.js","simulator.js","style.css","vault.js","shared/base.css","shared/cinzel-license.txt","shared/cinzel.woff2","shared/foil.dta","shared/foil.wav","shared/frames.js","shared/game.js","shared/icons.js","shared/images.js","shared/lucide-license.txt","shared/opening.css","shared/opening.js","shared/packs.dta","shared/rules.js","shared/sky.dta","shared/sound.js","shared/store.js","shared/tiers.js","shared/tree.js","shared/ui.js"]))))
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     Promise.all([

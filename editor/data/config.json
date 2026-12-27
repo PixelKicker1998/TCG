@@ -1,8 +1,7 @@
 {
   "title": "Dentara",
   "hiddenTags": true,
-  "showRarity": false,
-  "showStage": false,
+  "fixedTiers": 1,
   "peer": {
     "namespace": "dentara-tcg-v1",
     "host": "0.peerjs.com",

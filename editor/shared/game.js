@@ -1,10 +1,24 @@
 import { item, uid, check, draw, prepare, number, active } from './rules.js'
-export const free = (x) => !x.locked && !x.favorite && !x.reserved
-export const copies = (s, id) => s.cards.filter((x) => x.cardId === id)
+import { tier, higher, score } from './tiers.js'
+export const free = (x) => !x.favorite && !x.reserved
+export const copies = (s, id) =>
+  s.cards
+    .filter((x) => x.cardId === id)
+    .sort(
+      (a, b) =>
+        tier(b.variantId).order - tier(a.variantId).order || Number(b.favorite) - Number(a.favorite),
+    )
+export function saleOptions(stack) {
+  const extra = stack.slice(1).filter(free)
+  return extra.filter((x) => x.variantId === extra.at(-1).variantId)
+}
+export function upgradeOptions(stack, id) {
+  return higher(id) ? stack.filter((c) => c.variantId === id && free(c)) : []
+}
 export const day = (now = Date.now()) => Math.floor(now / 86400000)
 export function initial(d) {
   let s = {
-    schema: 2,
+    schema: 3,
     id: uid(),
     revision: 0,
     created: Date.now(),
@@ -27,9 +41,9 @@ export function initial(d) {
   award(d, s, Date.now())
   return s
 }
-export function initialize(d, current) {
+export function initialize(d, current, ranks) {
   if (!current) return initial(d)
-  verify(d, current)
+  verify(d, current, ranks)
   if (current.awaitingLaunch && (d.economy.start.length || d.cards.length || d.boosters.length)) {
     reward(d, current, d.economy.start, 'start')
     current.awaitingLaunch = false
@@ -38,26 +52,41 @@ export function initialize(d, current) {
   }
   return current
 }
-export function migrate(s) {
+export function migrate(s, ranks = {}) {
   if (s.schema === 1) {
     s.trades ??= {}
     s.settings ??= {}
     s.revision ??= 0
     s.schema = 2
   }
-  check(s.schema === 2, 'Spielstandversion nicht unterstützt.')
+  if (s.schema === 2) {
+    const cards = [
+      ...s.cards,
+      ...s.history.flatMap((e) => [...(e.cards || []), ...(e.inputs || []), e.card].filter(Boolean)),
+      ...Object.values(s.trades).flatMap((t) => t.incoming),
+    ]
+    s.variants = {}
+    for (const c of cards) {
+      c.variantId = ranks[c.cardId] || tier(c.variantId)?.id || 'common'
+      delete c.locked
+      s.variants[c.variantId] ??= c.obtainedAt || s.created
+    }
+    s.schema = 3
+  }
+  check(s.schema === 3, 'Spielstandversion nicht unterstützt.')
   return s
 }
 export function validCard(d, c) {
   check(
     typeof c.instanceId === 'string' &&
       /^[a-f0-9-]{36}$/.test(c.instanceId) &&
-      item(d.cards, c.cardId).availableVariants.includes(c.variantId),
+      item(d.cards, c.cardId) &&
+      tier(c.variantId),
     'Ungültiges Exemplar',
   )
 }
-export function verify(d, s) {
-  migrate(s)
+export function verify(d, s, ranks) {
+  migrate(s, ranks)
   number(s.balance)
   number(s.revision)
   number(s.streak)
@@ -88,7 +117,7 @@ export function verify(d, s) {
     )
     for (const c of [...(h.cards ?? []), ...(h.inputs ?? []), ...(h.card ? [h.card] : [])])
       validCard(d, c)
-    if (h.type === 'evolve' || h.type === 'fusion')
+    if (h.type === 'upgrade' || h.type === 'evolve' || h.type === 'fusion')
       check(h.card && s.seen[h.card.cardId], 'Ergebnis fehlt')
   }
   check(!s.avatar || s.seen[s.avatar], 'Unbekanntes Profilbild')
@@ -101,7 +130,7 @@ export function verify(d, s) {
     item(d.cards, id)
     check(Number.isFinite(time) && time > 0)
   }
-  for (const id of Object.keys(s.variants)) item(d.variants, id)
+  for (const id of Object.keys(s.variants)) check(tier(id))
   check(
     Array.isArray(s.cards) && new Set(s.cards.map((x) => x.instanceId)).size === s.cards.length,
     'Doppelte Instanz',
@@ -111,7 +140,6 @@ export function verify(d, s) {
     check(
       s.seen[c.cardId] &&
         s.variants[c.variantId] &&
-        typeof c.locked === 'boolean' &&
         typeof c.favorite === 'boolean' &&
         Number.isFinite(c.obtainedAt),
       'Ungültige Besitzdaten',
@@ -142,7 +170,6 @@ function add(d, s, row, source) {
     variantId: row.variantId,
     source,
     obtainedAt: Date.now(),
-    locked: false,
     favorite: false,
   }
   validCard(d, c)
@@ -156,6 +183,11 @@ function reward(d, s, rows, source) {
   for (const r of rows) {
     if (r.type === 'currency') s.balance += r.quantity
     if (r.type === 'booster') s.packs[r.boosterId] = (s.packs[r.boosterId] || 0) + r.quantity
+    if (r.type === 'card')
+      check(
+        tier(r.variantId) && (r.variantId !== 'holographic' || source.startsWith('code:')),
+        'Nur per Spezialbooster oder Code.',
+      )
     if (r.type === 'card') for (let i = 0; i < r.quantity; i++) add(d, s, r, source)
   }
 }
@@ -166,51 +198,23 @@ export function effective(d, base, t) {
   let b = structuredClone(base)
   for (const e of events(d, t).filter((e) => !e.booster || e.booster === b.id)) {
     if (e.discount) b.price = Math.round(b.price * (1 - e.discount / 100))
-    if (e.rarity && e.multiplier)
-      b.weights[e.rarity] = (b.weights[e.rarity] ?? item(d.rarities, e.rarity).weight) * e.multiplier
   }
   return b
 }
 export function recycling(d, x, t) {
-  const c = item(d.cards, x.cardId)
   return (
-    ((c.recycle ?? item(d.rarities, c.rarityId).recycle) + item(d.variants, x.variantId).recycle) *
+    tier(x.variantId).recycle *
     events(d, t)
       .filter((e) => e.type === 'recycling')
       .reduce((n, e) => n * e.multiplier, 1)
   )
 }
-export function candidates(d, s, i, exact) {
-  return copies(s, i.cardId).filter(
-    (x) =>
-      free(x) &&
-      (!exact || x.variantId === exact) &&
-      (!i.minimum || item(d.variants, x.variantId).order >= item(d.variants, i.minimum).order),
-  )
-}
-export function recipe(d, id, cardId) {
-  if (!cardId) return item(d.evolutions, id)
-  const v = item(d.variants, id),
-    c = item(d.cards, cardId)
-  check(v.from && c.availableVariants.includes(v.id) && !v.archived, 'Keine passende Veredelung')
-  return {
-    id,
-    ingredients: [{ cardId, quantity: v.quantity }],
-    exact: v.from,
-    variantId: id,
-    resultCardId: cardId,
-    cost: v.cost,
-    consume: true,
-  }
-}
-export const ready = (d, s, r) =>
-  available(d, r) &&
-  s.balance >= r.cost &&
-  r.ingredients.every((i) => candidates(d, s, i, r.exact).length >= i.quantity)
 export const count = (s, type) => s.history.filter((x) => x.type === type).length
 export function progress(d, s, x) {
   const m = x.metric
-  if (['trade', 'open', 'evolve', 'recycle', 'fusion'].includes(m)) return count(s, m)
+  if (m === 'score') return score(s)
+  if (m === 'rarity') return s.cards.filter((c) => c.variantId === x.filter).length
+  if (['trade', 'open', 'upgrade', 'recycle'].includes(m)) return count(s, m)
   return d.cards.filter(
     (c) =>
       s.seen[c.id] &&
@@ -219,8 +223,7 @@ export function progress(d, s, x) {
         m === 'seen' ||
         (m === 'category' && c.categoryIds.includes(x.filter)) ||
         (m === 'family' && c.family === x.filter) ||
-        (m === 'edition' && c.editionId === x.filter) ||
-        (m === 'rarity' && c.rarityId === x.filter)),
+        (m === 'edition' && c.editionId === x.filter)),
   ).length
 }
 export function eventReward(e, t = Date.now()) {
@@ -281,6 +284,8 @@ export function apply(d, s, a, t = Date.now()) {
         s.packs[key] = (s.packs[key] || 0) + 1
       } else {
         check(s.packs[key] > 0, 'Kein Booster vorhanden.')
+        entry.bonus = b.bonus
+        s.balance += entry.bonus
         s.packs[key]--
         entry.cards = draw(
           prepare(d, b),
@@ -292,8 +297,7 @@ export function apply(d, s, a, t = Date.now()) {
       }
       break
     }
-    case 'favorite':
-    case 'locked': {
+    case 'favorite': {
       const c = find(key)
       check(!c.reserved, 'Für Tausch reserviert.')
       c[type] = !c[type]
@@ -301,34 +305,22 @@ export function apply(d, s, a, t = Date.now()) {
     }
     case 'recycle': {
       const c = find(key)
-      check(free(c), 'Exemplar geschützt.')
+      check(
+        saleOptions(copies(s, c.cardId)).includes(c),
+        'Nur die niedrigsten freien Duplikate sind verkäuflich.',
+      )
       entry.card = c
       s.balance += recycling(d, c, t)
       remove([key])
       break
     }
-    case 'evolve':
-    case 'fusion': {
-      const r = recipe(d, key, type === 'fusion' ? a.cardId : null)
-      check(
-        available(d, r, t) && s.balance >= r.cost,
-        'Rezept nicht verfügbar oder Guthaben zu gering.',
-      )
-      const ids = a.ids
-      check(
-        ids.length === new Set(ids).size &&
-          r.ingredients.reduce((n, i) => n + i.quantity, 0) === ids.length,
-        'Auswahl prüfen',
-      )
-      for (const i of r.ingredients)
-        check(
-          candidates(d, s, i, r.exact).filter((x) => ids.includes(x.instanceId)).length === i.quantity,
-          'Zutaten fehlen oder sind geschützt.',
-        )
-      entry.inputs = ids.map(find)
-      if (r.consume) remove(ids)
-      s.balance -= r.cost
-      entry.card = add(d, s, { cardId: r.resultCardId, variantId: r.variantId }, type)
+    case 'upgrade': {
+      const stack = copies(s, a.cardId)
+      const inputs = upgradeOptions(stack, key).slice(0, 5)
+      check(inputs.length === 5, 'Du brauchst fünf freie Exemplare derselben Stufe.')
+      entry.inputs = inputs
+      remove(inputs.map((c) => c.instanceId))
+      entry.card = add(d, s, { cardId: a.cardId, variantId: higher(key).id }, type)
       break
     }
     case 'daily': {

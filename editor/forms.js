@@ -1,15 +1,13 @@
-import { options, esc as h, btn as B, field, opt } from './shared/ui.js'
-import { uid } from './shared/rules.js'
+import { tiers, tier } from './shared/tiers.js'
+import { icon, options, esc as h, btn as B, field, opt } from './shared/ui.js'
+import { uid, range } from './shared/rules.js'
 export const sections = {
   dashboard: ['Übersicht', 'House'],
   cards: ['Karten', 'Layers'],
   media: ['Medien', 'Images'],
   editions: ['Editionen', 'Library'],
   boosters: ['Booster', 'Package'],
-  evolutions: ['Evolutionen', 'GitBranch'],
   categories: ['Kategorien', 'List'],
-  rarities: ['Seltenheiten', 'Gem'],
-  variants: ['Varianten', 'Palette'],
   events: ['Events', 'CalendarDays'],
   codes: ['Gutscheine', 'Ticket'],
   achievements: ['Erfolge', 'Trophy'],
@@ -20,22 +18,18 @@ export const sections = {
 }
 const fields = {
   cards:
-    'id name description status collectionOrder editionId rarityId artwork full transparent silhouette categoryIds availableVariants stats recycle obtainable packs family stage isEvolution',
-  bulk: 'editionId rarityId status categoryIds availableVariants packs',
+    'id name description status collectionOrder editionId artwork minimum maximum full transparent silhouette categoryIds stats obtainable packs',
+  bulk: 'editionId status categoryIds packs',
   categories: 'id name color artwork archived',
   editions: 'id name description artwork color order start end rewards archived',
-  rarities: 'id name color order weight recycle frame effect archived',
-  variants:
-    'id name color order weight recycle effect intensity unlock artwork from quantity cost archived',
-  evolutions: 'id resultCardId variantId ingredients cost consume event enabled',
   boosters:
-    'id name description artwork editions tags include exclude price size weights variantWeights guaranteed minimum duplicates protection start end event enabled',
+    'id name description artwork special price size bonus editions tags include exclude guaranteed duplicates protection start end event enabled',
   events:
-    'id name description type artwork start end rewards booster discount rarity multiplier metric filter target calendar enabled',
+    'id name description type artwork start end rewards booster discount multiplier metric filter target calendar enabled',
   codes: 'id codeHash start end rewards enabled',
   achievements: 'id name metric target filter rewards enabled',
   economy: 'name symbol artwork start dailyEnabled daily interval streak',
-  config: 'title hiddenTags showRarity showStage peer',
+  config: 'title hiddenTags peer',
 }
 const labels = {
   name: 'Name',
@@ -44,38 +38,23 @@ const labels = {
   status: 'Status',
   collectionOrder: 'Sammlungsnummer',
   editionId: 'Edition',
-  rarityId: 'Seltenheit',
+  maximum: 'Höchstseltenheit',
+  special: 'Spezialbooster mit Holographic',
+  bonus: 'Geldbonus pro Öffnung',
   artwork: 'Bild',
-  full: 'Fertige Karte ohne Rahmen',
+  full: 'Beschriftung bereits im Bild',
   transparent: 'Transparente Vorlage für Schatten',
   silhouette: 'Silhouette',
   categoryIds: 'Kategorien',
-  availableVariants: 'Varianten',
   stats: 'Freie Kartenwerte',
-  recycle: 'Recyclingwert',
   obtainable: 'Aus Boostern ziehbar',
   packs: 'Explizit in Boostern',
-  family: 'Evolutionsfamilie',
-  stage: 'Stufe',
-  isEvolution: 'Ist eine Evolution',
   color: 'Farbe',
   order: 'Reihenfolge',
-  weight: 'Ziehgewicht',
   archived: 'Archiviert',
   start: 'Beginn',
   end: 'Ende',
   rewards: 'Belohnungen',
-  effect: 'Effekt',
-  frame: 'Rahmen',
-  intensity: 'Intensität in %',
-  unlock: 'Freischaltung',
-  from: 'Veredeln aus',
-  quantity: 'Menge',
-  cost: 'Kosten',
-  resultCardId: 'Zielkarte',
-  variantId: 'Zielvariante',
-  ingredients: 'Zutaten',
-  consume: 'Zutaten verbrauchen',
   event: 'Nur während Event',
   enabled: 'Aktiviert',
   editions: 'Editionen',
@@ -84,8 +63,6 @@ const labels = {
   exclude: 'Immer ausschließen',
   price: 'Preis',
   size: 'Karten pro Pack',
-  weights: 'Seltenheitsgewichte',
-  variantWeights: 'Variantengewichte',
   guaranteed: 'Garantierte Karten',
   minimum: 'Mindestseltenheit',
   duplicates: 'Mehrfachziehungen zulassen',
@@ -93,11 +70,10 @@ const labels = {
   type: 'Eventtyp',
   booster: 'Booster für Aktion',
   discount: 'Rabatt in %',
-  rarity: 'Erhöhte Seltenheit',
   multiplier: 'Multiplikator',
   metric: 'Fortschritt',
   target: 'Zielwert',
-  filter: 'Kategorie, Seltenheit, Editions-ID oder Familie',
+  filter: 'Zielgruppe',
   calendar: 'Kalendertage als Belohnungslisten (JSON)',
   codeHash: 'Öffentlicher Hash',
   symbol: 'Symbol',
@@ -107,24 +83,15 @@ const labels = {
   streak: 'Serienbonus',
   title: 'Spieltitel',
   hiddenTags: 'Unentdeckte Karten über Kategorien finden',
-  showRarity: 'Seltenheit bei Schatten zeigen',
-  showStage: 'Stufe bei Schatten zeigen',
   peer: 'WebRTC-Signalisierung und ICE-Server (JSON)',
 }
 const links = {
   editionId: 'editions',
-  rarityId: 'rarities',
-  from: 'variants',
-  resultCardId: 'cards',
-  variantId: 'variants',
   event: 'events',
-  minimum: 'rarities',
   booster: 'boosters',
-  rarity: 'rarities',
 }
 const multi = {
   categoryIds: 'categories',
-  availableVariants: 'variants',
   packs: 'boosters',
   editions: 'editions',
   tags: 'categories',
@@ -134,47 +101,32 @@ const multi = {
 }
 const choices = {
   status: { published: 'Veröffentlicht', draft: 'Entwurf', archived: 'Archiviert' },
-  frame: { double: 'Doppelt', solid: 'Einfach' },
-  effect: {
-    none: 'Keiner',
-    foil: 'Folie',
-    holo: 'Holografisch',
-    reverse: 'Umgekehrt',
-    prism: 'Prismatisch',
-    animated: 'Animiert',
-  },
-  unlock: { draw: 'Ziehbar', special: 'Nur Belohnung oder Veredelung' },
   type: {
     gift: 'Geschenk / Jubiläum',
     daily: 'Täglich',
     calendar: 'Kalender',
     discount: 'Rabatt',
-    recycling: 'Recycling',
-    odds: 'Ziehbonus',
+    recycling: 'Verkauf',
     special: 'Sonderangebot',
     quest: 'Aufgabe',
   },
   metric: {
     seen: 'Karten entdeckt',
     open: 'Booster geöffnet',
-    evolve: 'Evolutionen',
+    upgrade: 'Upgrades',
+    score: 'Sammlungspunkte',
     trade: 'Tausch',
-    recycle: 'Recycling',
-    fusion: 'Veredelungen',
+    recycle: 'Verkauf',
     category: 'Kategorie',
     rarity: 'Seltenheit',
     edition: 'Edition',
-    family: 'Familie',
   },
 }
 const flags =
-  'full transparent obtainable isEvolution archived consume enabled duplicates protection dailyEnabled hiddenTags showRarity showStage'.split(
+  'full transparent obtainable archived enabled duplicates protection dailyEnabled hiddenTags special'.split(
     ' ',
   )
-const nums =
-  'collectionOrder stage recycle order weight intensity quantity cost price size discount multiplier target interval'.split(
-    ' ',
-  )
+const nums = 'collectionOrder bonus order price size discount multiplier target interval'.split(' ')
 export function blank(k, d) {
   const id = () => uid().slice(0, 8),
     common = { id: k + '-' + id(), name: '', enabled: true, color: '#ecc46c', order: d[k].length }
@@ -186,19 +138,15 @@ export function blank(k, d) {
     ...{
       cards: {
         status: 'draft',
-        availableVariants: d.variants.slice(0, 1).map((v) => v.id),
+        minimum: 'common',
+        maximum: 'legendary',
         categoryIds: [],
         editionId: d.editions[0]?.id,
-        rarityId: d.rarities[0]?.id,
         obtainable: true,
         collectionOrder: d.cards.length + 1,
-        stage: 1,
         stats: {},
       },
       editions: { rewards: [] },
-      rarities: { weight: 1, recycle: 5 },
-      variants: { weight: 1, recycle: 0, quantity: 2, cost: 0, intensity: 50 },
-      evolutions: { ingredients: [], cost: 0, consume: true, enabled: true },
       boosters: {
         editions: [],
         tags: [],
@@ -208,8 +156,8 @@ export function blank(k, d) {
         price: 100,
         size: 5,
         duplicates: true,
-        weights: {},
-        variantWeights: {},
+        bonus: 0,
+        special: false,
         enabled: true,
       },
       events: { enabled: true, rewards: [], calendar: [], multiplier: 1 },
@@ -224,31 +172,128 @@ export function blank(k, d) {
       .map((x) => [x, row[x]]),
   )
 }
-export function line(d, key, r = {}) {
-  const sel = (k, rows, empty) =>
-    '<select aria-label="' + k + '" data-part="' + k + '">' + options(rows, r[k], empty) + '</select>'
+const hints = {
+  id: 'Verknüpft Inhalte dauerhaft. Nach dem Anlegen bleibt die ID unverändert.',
+  name: 'Dieser Name erscheint im Spiel.',
+  description: 'Kurzer Text für die Detailansicht.',
+  status: 'Entwürfe bleiben im Studio. Archivierte Karten bleiben in vorhandenen Sammlungen.',
+  editionId: 'Bestimmt das Album, in dem das Motiv erscheint.',
+  collectionOrder: 'Nummer und Reihenfolge im Album.',
+  artwork: 'Bild aus der Galerie wählen oder eine neue Datei importieren.',
+  full: 'Blendet den gedruckten Namen und die Stufenbezeichnung aus. Der Rahmen bleibt sichtbar.',
+  transparent: 'Nutzt bei unbekannten Karten die Kontur des Motivs.',
+  silhouette: 'Optionales Ersatzbild für unentdeckte Karten.',
+  categoryIds: 'Schlagwörter für Filter und Booster.',
+  stats: 'Je Zeile ein Name und ein Wert, etwa Stärke und 10.',
+  obtainable: 'Ausgeschaltet bleibt die Karte für direkte Belohnungen wie Codes verfügbar.',
+  packs: 'Fügt die Karte gezielt zum Inhalt dieser Booster hinzu.',
+  minimum: 'Niedrigste ziehbare Stufe. Wähle zweimal dieselbe Stufe für eine feste Seltenheit.',
+  maximum:
+    'Höchste ziehbare Stufe. Holographic erscheint nur in Spezialboostern und über Codes. Für ein exklusives Motiv beide Grenzen auf Holographic setzen.',
+  special:
+    'Garantiert mindestens eine Holographic aus passenden Motiven. Normale Booster überspringen reine Holographic-Karten.',
+  bonus:
+    'Zusätzlich zur Kartenanzahl als Geldkarte aufdecken und direkt gutschreiben. 0 schaltet den Bonus aus.',
+  color: 'Kennfarbe für diese Gruppe.',
+  order: 'Kleinere Zahlen erscheinen zuerst.',
+  archived: 'Markiert die Gruppe als archiviert und erhält ihre ID.',
+  start: 'Ab dieser Ortszeit verfügbar. Leer lassen für sofortigen Start.',
+  end: 'Ab dieser Ortszeit beendet. Leer lassen für ein offenes Ende.',
+  rewards: 'Pro Zeile eine Belohnung mit Menge angeben. Bei Karten eine zulässige Stufe wählen.',
+  event: 'Der Booster ist nur während dieses Events erhältlich.',
+  enabled: 'Deaktivieren pausiert das Angebot und erhält die Daten.',
+  editions:
+    'Ohne Auswahl sind alle Editionen möglich. In Kombination mit Kategorien müssen beide Filter passen.',
+  tags: 'Eine passende Kategorie genügt.',
+  include: 'Ohne andere Filter bildet die Auswahl den gesamten Pool. Sonst ergänzt sie ihn.',
+  exclude: 'Überschreibt auch ausdrücklich hinzugefügte Motive.',
+  guaranteed: 'Jedes gewählte Motiv belegt einen festen Platz und muss im Pool liegen.',
+  price: 'Kosten in Spielwährung. Bei 0 ist der Kauf kostenlos.',
+  size: 'Anzahl der Sammelkarten, einschließlich Garantien. Die Geldkarte kommt hinzu.',
+  duplicates: 'Dasselbe Motiv darf mehrfach in einem Pack vorkommen.',
+  protection: 'Bevorzugt noch fehlende Motive, solange es welche gibt.',
+  type: 'Geschenke sind einmalig, Tagesboni erneuern sich um 0 Uhr UTC. Aufgaben brauchen ein Ziel.',
+  booster: 'Beschränkt einen Rabatt auf dieses Pack.',
+  discount: 'Prozentualer Preisnachlass bei einem Rabatt-Event.',
+  multiplier: 'Vervielfacht den Verkaufserlös während des Events.',
+  metric: 'Legt fest, was für das Ziel zählt.',
+  target: 'Ab diesem Wert wird die Belohnung verfügbar.',
+  filter: 'Nur passende Karten tragen zum Ziel bei.',
+  calendar: 'Pro Tag ab Beginn eine Liste, z. B. [[{"type":"currency","quantity":20}]].',
+  codeHash: 'Prüfwert des Codes. Der Klartext bleibt im Studio.',
+  symbol: 'Kurzes Zeichen im Guthaben, falls kein Bild gewählt ist.',
+  dailyEnabled: 'Erlaubt ein Geschenk pro UTC-Tag.',
+  daily: 'Belohnung für die tägliche Anmeldung.',
+  interval: 'Nach so vielen aufeinanderfolgenden Tagen gibt es den Serienbonus.',
+  streak: 'Zusätzliche Belohnung am Ende jedes Intervalls.',
+  title: 'Name in der Kopfzeile des Spiels.',
+  hiddenTags: 'Erlaubt die Kategoriesuche auch bei unbekannten Motiven.',
+  peer: 'Nur bei eigener Tausch-Infrastruktur ändern. Keine geheimen Zugangsdaten eintragen.',
+}
+const hint = (key, k) =>
+  '<small class="hint">' +
+  h(
+    k === 'economy' && key === 'start' ? 'Wird beim ersten Start einmalig gutgeschrieben.' : hints[key],
+  ) +
+  '</small>'
+const symbols = {
+  published: 'Check',
+  draft: 'Pencil',
+  archived: 'Archive',
+  gift: 'Gift',
+  daily: 'Sun',
+  calendar: 'CalendarDays',
+  discount: 'Coins',
+  recycling: 'Coins',
+  quest: 'Trophy',
+  special: 'Sparkles',
+  trade: 'ArrowLeftRight',
+  open: 'Package',
+  upgrade: 'Sparkles',
+  score: 'Trophy',
+  rarity: 'Gem',
+  edition: 'Library',
+  category: 'List',
+  seen: 'Eye',
+  recycle: 'Coins',
+}
+export function choicesGrid(key, rows, value, src) {
+  return (
+    '<div class="picker">' +
+    rows
+      .map(
+        (r) =>
+          `<label class="choice" style="--accent:${h(r.color || '#ffda93')}"><input type="radio" name="${key}" value="${h(r.id)}" ${(value ?? rows[0].id) === r.id ? 'checked' : ''}>${r.artwork && src ? '<img alt="" src="' + src(r.artwork) + '">' : icon(symbols[r.id] || 'Gem', 17)}${h(r.name)}</label>`,
+      )
+      .join('') +
+    '</div>'
+  )
+}
+export function line(d, key, r = {}, code = false, src) {
   const input = (key, v, type = 'text') =>
     '<input aria-label="' + key + '" data-part="' + key + '" type="' + type + '" value="' + h(v) + '">'
+  const buttons = (k, rows, value) =>
+    `<div data-choices="${k}" class="picker">${input(k, value ?? rows[0]?.id, 'hidden')}${rows.map((x) => B('part:' + k + ':' + x.id, (x.artwork && src ? '<img alt="" src="' + src(x.artwork) + '">' : '') + h(x.name), x.icon || '', 'choice', 'aria-pressed="' + (x.id === (value ?? rows[0]?.id)) + '" style="--accent:' + h(x.color || '#ffda93') + '"')).join('') || '<small>Keine passenden Einträge</small>'}</div>`
+  const cards = d.cards.filter((c) => code || c.minimum !== 'holographic')
+  const types = [
+    { id: 'currency', name: d.economy.name, icon: 'Coins' },
+    { id: 'booster', name: 'Booster', icon: 'Package' },
+    { id: 'card', name: 'Karte', icon: 'Layers' },
+  ]
+  const rewards = () =>
+    buttons('type', types, r.type) +
+    input('quantity', r.quantity ?? 1, 'number') +
+    buttons('boosterId', d.boosters, r.boosterId) +
+    buttons('cardId', cards, r.cardId) +
+    buttons('variantId', code ? tiers : tiers.slice(0, -1), r.variantId)
   return (
     '<div class="parts">' +
-    (key === 'stats'
-      ? input('name', r.name) + input('value', r.value)
-      : (key === 'ingredients'
-          ? ''
-          : sel('type', [
-              { id: 'currency', name: 'Währung' },
-              { id: 'booster', name: 'Booster' },
-              { id: 'card', name: 'Karte' },
-            ])) +
-        input('quantity', r.quantity ?? 1, 'number') +
-        (key === 'ingredients'
-          ? sel('cardId', d.cards) + sel('minimum', d.variants, 'Alle Varianten')
-          : sel('boosterId', d.boosters) + sel('cardId', d.cards) + sel('variantId', d.variants))) +
+    (key === 'stats' ? input('name', r.name) + input('value', r.value) : rewards()) +
     B('remove', '', 'X', 'plain', 'aria-label="Zeile entfernen"') +
     '</div>'
   )
 }
-export function form(k, x, d, media, fresh = false) {
+export function form(k, x, d, media, fresh = false, src) {
   const many = k === 'bulk'
   return fields[k]
     .split(' ')
@@ -264,13 +309,15 @@ export function form(k, x, d, media, fresh = false) {
           attr +
           ' type="checkbox" ' +
           (v ? 'checked' : '') +
-          '>' +
+          '><span>' +
           title +
-          '</label>'
+          hint(key, k) +
+          '</span></label>'
         )
       if (key === 'artwork' || key === 'silhouette')
         return (
           '<div class="stack imagefield">' +
+          hint(key, k) +
           field(title, '<select ' + attr + '>' + options(media, v, 'Kein Bild') + '</select>') +
           field(
             'Bild importieren',
@@ -283,48 +330,28 @@ export function form(k, x, d, media, fresh = false) {
           '<details><summary>' +
           title +
           (many ? ' hinzufügen' : '') +
-          '</summary><div class="row">' +
+          '</summary>' +
+          hint(key, k) +
+          '<div class="picker">' +
           d[multi[key]]
             .map(
               (y) =>
-                '<label><input type="checkbox" data-many="' +
+                '<label class="choice"><input type="checkbox" data-many="' +
                 key +
                 '" value="' +
                 y.id +
                 '" ' +
                 (v?.includes(y.id) ? 'checked' : '') +
                 '>' +
+                (y.artwork ? '<img loading="lazy" alt="" src="' + src(y.artwork) + '">' : '') +
                 h(y.name) +
                 '</label>',
             )
             .join('') +
           '</div></details>'
         )
-      if (key === 'weights' || key === 'variantWeights')
-        return (
-          '<details><summary>' +
-          title +
-          '</summary><div class="cols">' +
-          d[key === 'weights' ? 'rarities' : 'variants']
-            .map((r) =>
-              field(
-                r.name,
-                '<input type="number" min="0" data-weight="' +
-                  key +
-                  '" data-id="' +
-                  r.id +
-                  '" placeholder="' +
-                  r.weight +
-                  '" value="' +
-                  h(v?.[r.id]) +
-                  '">',
-              ),
-            )
-            .join('') +
-          '</div></details>'
-        )
       if (
-        ['stats', 'ingredients', 'rewards', 'daily', 'streak'].includes(key) ||
+        ['stats', 'rewards', 'daily', 'streak'].includes(key) ||
         (k === 'economy' && key === 'start')
       ) {
         const rows =
@@ -332,43 +359,45 @@ export function form(k, x, d, media, fresh = false) {
         return (
           '<fieldset><legend>' +
           title +
-          '</legend><div class="lines" data-key="' +
+          '</legend>' +
+          hint(key, k) +
+          '<div class="lines" data-key="' +
           key +
           '">' +
-          rows.map((r) => line(d, key, r)).join('') +
+          rows.map((r) => line(d, key, r, k === 'codes', src)).join('') +
           '</div>' +
           B('add:' + key, 'Zeile hinzufügen', 'Plus', 'link') +
           '</fieldset>'
         )
       }
-      if (links[key])
-        html =
-          '<select ' +
-          attr +
-          '>' +
-          options(
-            d[links[key]],
-            v,
-            many
-              ? 'Unverändert'
-              : ['event', 'from', 'booster', 'rarity', 'minimum'].includes(key)
-                ? 'Keine Einschränkung'
-                : '',
-          ) +
-          '</select>'
-      else if (choices[key]) {
-        let opts =
-          k === 'rarities' && key === 'effect' ? { none: 'Keiner', glow: 'Leuchten' } : choices[key]
-        html =
-          '<select ' +
-          attr +
-          '>' +
-          (many ? opt('', 'Unverändert', v) : '') +
-          Object.entries(opts)
-            .map(([id, label]) => opt(id, label, v))
-            .join('') +
-          '</select>'
-      } else if (['calendar', 'peer', 'description'].includes(key))
+      if (key === 'filter')
+        return (
+          '<fieldset id="targetGroup" data-filter="' +
+          h(v) +
+          '"><legend>' +
+          title +
+          '</legend>' +
+          hint(key, k) +
+          '<div></div></fieldset>'
+        )
+      if (links[key] || choices[key] || key === 'minimum' || key === 'maximum') {
+        let rows = links[key]
+          ? d[links[key]]
+          : choices[key]
+            ? Object.entries(choices[key]).map(([id, name]) => ({ id, name }))
+            : tiers
+        if (many || ['event', 'booster'].includes(key))
+          rows = [{ id: '', name: many ? 'Unverändert' : 'Keine Einschränkung' }, ...rows]
+        return (
+          '<fieldset><legend>' +
+          title +
+          '</legend>' +
+          hint(key, k) +
+          choicesGrid(key, rows, v, src) +
+          '</fieldset>'
+        )
+      }
+      if (['calendar', 'peer', 'description'].includes(key))
         html =
           '<textarea ' +
           attr +
@@ -397,7 +426,7 @@ export function form(k, x, d, media, fresh = false) {
           '" ' +
           ((key === 'id' && !fresh) || key === 'codeHash' ? 'readonly' : '') +
           '>'
-      return field(title, html)
+      return field(title, html + hint(key, k))
     })
     .join('')
 }
@@ -406,6 +435,11 @@ export function read(k, x, root) {
   for (const el of root.querySelectorAll('[name]')) {
     let v = el.value,
       key = el.name
+    if (el.parentElement.closest('[hidden]')) {
+      delete obj[key]
+      continue
+    }
+    if (el.type === 'radio' && !el.checked) continue
     if (el.type === 'checkbox') v = el.checked
     if (el.type === 'number') {
       if (!v) {
@@ -424,15 +458,9 @@ export function read(k, x, root) {
     }
     obj[key] = v
   }
+  if (!['category', 'edition', 'rarity'].includes(obj.metric)) delete obj.filter
   for (const key of fields[k].split(' ').filter((a) => multi[a]))
     obj[key] = [...root.querySelectorAll('[data-many="' + key + '"]:checked')].map((e) => e.value)
-  for (const key of ['weights', 'variantWeights'])
-    if (k === 'boosters')
-      obj[key] = Object.fromEntries(
-        [...root.querySelectorAll('[data-weight="' + key + '"]')]
-          .filter((e) => e.value !== '')
-          .map((e) => [e.dataset.id, Number(e.value)]),
-      )
   for (const lines of root.querySelectorAll('.lines')) {
     let key = lines.dataset.key
     let rows = [...lines.children].map((row) => {
@@ -453,8 +481,50 @@ export function read(k, x, root) {
   }
   return obj
 }
-export function lineVisibility(root) {
-  for (const el of root.querySelectorAll('[data-part="type"]'))
-    for (const part of el.parentNode.querySelectorAll('select:not([data-part="type"])'))
-      part.hidden = el.value !== (part.dataset.part === 'boosterId' ? 'booster' : 'card')
+export function lineVisibility(root, d, src) {
+  for (const el of root.querySelectorAll('[data-part=type]')) {
+    const row = el.closest('.parts')
+    for (const picker of row.querySelectorAll('[data-choices]')) {
+      const key = picker.dataset.choices
+      picker.hidden = key !== 'type' && el.value !== (key === 'boosterId' ? 'booster' : 'card')
+    }
+    if (el.value !== 'card') continue
+    const card = d.cards.find((c) => c.id === row.querySelector('[data-part=cardId]').value)
+    const ids = card ? range(card).map((t) => t.id) : []
+    const value = row.querySelector('[data-part=variantId]')
+    if (!ids.includes(value.value)) value.value = ids[0] || ''
+    for (const btn of value.parentNode.querySelectorAll('button')) {
+      const id = btn.dataset.act.split(':')[2]
+      btn.hidden = !ids.includes(id)
+      btn.setAttribute('aria-pressed', String(value.value === id))
+    }
+  }
+  const type = root.querySelector('[name=type]:checked')?.value
+  const goal = root.querySelector('#targetGroup')
+  if (type) {
+    for (const [name, when] of Object.entries({
+      discount: 'discount',
+      multiplier: 'recycling',
+      calendar: 'calendar',
+      booster: 'discount',
+      metric: 'quest',
+      target: 'quest',
+    })) {
+      const el = root.querySelector('[name=' + name + ']')
+      if (el) (el.closest('fieldset') || el.closest('label')).hidden = type !== when
+    }
+  }
+  if (!goal) return
+  const metric = root.querySelector('[name=metric]:checked')?.value
+  const rows = { category: d.categories, edition: d.editions, rarity: tiers }[metric]
+  goal.hidden = !!(type && type !== 'quest') || !rows
+  if (rows && goal.dataset.metric !== metric) {
+    goal.dataset.metric = metric
+    goal.querySelector('div').innerHTML = choicesGrid(
+      'filter',
+      rows,
+      rows.some((x) => x.id === goal.dataset.filter) ? goal.dataset.filter : undefined,
+      src,
+    )
+  }
 }

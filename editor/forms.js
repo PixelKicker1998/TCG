@@ -186,10 +186,10 @@ export function blank(k, d) {
     ...{
       cards: {
         status: 'draft',
-        availableVariants: [d.variants[0].id],
+        availableVariants: d.variants.slice(0, 1).map((v) => v.id),
         categoryIds: [],
-        editionId: d.editions[0].id,
-        rarityId: d.rarities[0].id,
+        editionId: d.editions[0]?.id,
+        rarityId: d.rarities[0]?.id,
         obtainable: true,
         collectionOrder: d.cards.length + 1,
         stage: 1,

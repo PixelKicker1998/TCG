@@ -1,3 +1,4 @@
+import { imageURL } from './images.js'
 import { icons } from './icons.js'
 import { item, validPath } from './rules.js'
 export const $ = (s) => document.querySelector(s)
@@ -59,15 +60,6 @@ export function toast(message) {
   clearTimeout(timer)
   timer = setTimeout(() => (el.textContent = ''), 3600)
 }
-export function download(name, data, type = 'application/json') {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(
-    new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type }),
-  )
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
-}
 export function hook(click) {
   document.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]')
@@ -108,7 +100,7 @@ export function hook(click) {
       .register('./sw.js')
       .catch(() => toast('Offline-Installation fehlgeschlagen'))
 }
-export const art = (p) => (validPath(p) ? p : '')
+export const art = (p) => (validPath(p) ? imageURL(p) : '')
 export const numberLabel = (c) => '#' + String(c.collectionOrder).padStart(3, '0')
 export function face(d, c, variant, known = true, src = art) {
   const r = item(d.rarities, c.rarityId),

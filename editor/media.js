@@ -33,10 +33,18 @@ export async function encode(source, max, settings) {
       canvas.width,
       canvas.height,
     )
-  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/webp', 0.9))
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+  let alpha = false
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] !== 255) {
+      alpha = true
+      break
+    }
+  }
+  const blob = await new Promise((ok) => canvas.toBlob(ok, alpha ? 'image/png' : 'image/jpeg', 0.92))
   check(blob, 'Bild kann nicht konvertiert werden.')
   const data = await dataUrl(blob),
-    path = 'assets/' + (await hash(data)).slice(0, 32) + (blob.type === 'image/webp' ? '.webp' : '.png')
+    path = 'assets/' + (await hash(data)).slice(0, 32) + '.dta'
   return { data, path, size: Math.ceil(blob.size / 1024) }
 }
 export async function upload(files, max, media) {

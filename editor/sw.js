@@ -1,8 +1,8 @@
 const path = new URL(self.registration.scope).pathname,
   prefix = 'shell-' + encodeURIComponent(path) + ':',
-  shell = prefix + 'efbf627c4971',
-  media = 'media-' + path
-self.addEventListener('install', (e) => e.waitUntil(caches.open(shell).then((c) => c.addAll(["./","forms.js","github.js","icon192.png","icon512.png","index.html","main.js","manifest.webmanifest","media.js","simulator.js","style.css","shared/base.css","shared/cinzel-license.txt","shared/cinzel.woff2","shared/game.js","shared/icons.js","shared/lucide-license.txt","shared/rules.js","shared/store.js","shared/tree.js","shared/ui.js"]))))
+  shell = prefix + '9c1a202175d0',
+  media = 'media-v2-' + path
+self.addEventListener('install', (e) => e.waitUntil(caches.open(shell).then((c) => c.addAll(["./","forms.js","github.js","icon192.png","icon512.png","index.html","main.js","manifest.webmanifest","media.js","simulator.js","style.css","vault.js","shared/base.css","shared/cinzel-license.txt","shared/cinzel.woff2","shared/foil.dta","shared/foil.wav","shared/game.js","shared/icons.js","shared/images.js","shared/lucide-license.txt","shared/opening.css","shared/opening.js","shared/packs.dta","shared/rules.js","shared/sky.dta","shared/sound.js","shared/store.js","shared/tree.js","shared/ui.js"]))))
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     Promise.all([
@@ -11,7 +11,9 @@ self.addEventListener('activate', (e) =>
         .keys()
         .then((keys) =>
           Promise.all(
-            keys.filter((k) => k.startsWith(prefix) && k !== shell).map((k) => caches.delete(k)),
+            keys
+              .filter((k) => (k.startsWith(prefix) && k !== shell) || k === 'media-' + path)
+              .map((k) => caches.delete(k)),
           ),
         ),
     ]),

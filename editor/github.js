@@ -1,3 +1,4 @@
+import { encodeImage, decodeImage } from './shared/images.js'
 import { check, assets, published, validPath } from './shared/rules.js'
 import { readCatalog, serialize } from './shared/store.js'
 const conflict = 'Repository geändert. Bitte lokale Sicherung erstellen und neu synchronisieren.'
@@ -64,12 +65,7 @@ export function github(cfg, token, request = fetch) {
     const media = {}
     for (const p of assets(catalog.data)) {
       check(files.has(p), 'Bild fehlt im Repository: ' + p)
-      if (!known.includes(p))
-        media[p] =
-          'data:image/' +
-          (p.endsWith('png') ? 'png' : p.endsWith('webp') ? 'webp' : 'jpeg') +
-          ';base64,' +
-          (await get(p))
+      if (!known.includes(p)) media[p] = await decodeImage(p, atob(await get(p)))
     }
     return { ...catalog, media }
   }
@@ -88,7 +84,7 @@ export function github(cfg, token, request = fetch) {
       if (files.has(p)) continue
       const src = media[p]
       check(validPath(p) && src?.startsWith('data:image/'), 'Bild fehlt: ' + p)
-      const { sha } = await call('/git/blobs', { encoding: 'base64', content: src.split(',')[1] })
+      const { sha } = await call('/git/blobs', { encoding: 'base64', content: btoa(encodeImage(src)) })
       tree.push({ path: prefix + p, mode: '100644', type: 'blob', sha })
     }
     const obj = await call('/git/trees', { base_tree: root, tree })

@@ -55,7 +55,7 @@ h1 {
   padding: 42px;
   background:
     linear-gradient(90deg, #0d1934 10%, transparent),
-    url(assets/sky.webp) center/cover;
+    var(--sky) center/cover;
 }
 .welcome h2 {
   font: 600 clamp(24px, 3vw, 40px) var(--serif);
@@ -288,4 +288,47 @@ input[type='color'] {
   height: 94px;
   object-fit: cover;
   border-radius: 6px;
+}
+
+.setup button {
+  justify-content: flex-start;
+  padding: 15px 20px;
+  text-align: left;
+  gap: 17px;
+}
+.setup button > .icon {
+  margin-left: auto;
+  color: var(--muted);
+}
+.setup small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--gold);
+}
+.setup .focusStep {
+  border-color: #b58d50;
+  background: linear-gradient(100deg, #262633, #131c2d);
+}
+.setup .focusStep .stepNumber {
+  color: #211606;
+  background: var(--gold);
+}
+@media (max-width: 500px) {
+  .setup button {
+    padding: 14px;
+    gap: 12px;
+  }
+  .welcome .row button {
+    width: 100%;
+  }
 }

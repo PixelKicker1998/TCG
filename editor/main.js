@@ -1,3 +1,18 @@
+import { opening } from './shared/opening.js'
+import { installSfx, sound } from './shared/sound.js'
+import { decodeImage, encodeImage } from './shared/images.js'
+import { remember, unlock, forget } from './vault.js'
+import { imageURL } from './shared/images.js'
+export function download(name, data, type = 'application/json') {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type }),
+  )
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+}
+
 import {
   check,
   uid,
@@ -26,7 +41,6 @@ import {
   show,
   toast,
   hook,
-  download,
   face,
   fail,
 } from './shared/ui.js'
@@ -35,7 +49,8 @@ import { upload, crop, dataUrl } from './media.js'
 import { trees } from './shared/tree.js'
 import { github } from './github.js'
 
-let db,
+let tokenSaved = false,
+  db,
   state,
   d,
   section = 'dashboard',
@@ -48,7 +63,7 @@ let db,
   busy = false,
   worker
 const selected = new Set()
-const src = (p) => (validPath(p) ? state.media[p] || p : '')
+const src = (p) => (validPath(p) ? state.media[p] || imageURL(p) : '')
 const media = () => [...new Set([...Object.keys(state.media), ...starter])]
 function galleries() {
   for (const select of document.querySelectorAll('.imagefield select')) {
@@ -145,7 +160,11 @@ function render() {
   if (section === 'backup') $('#import').onchange = restore
   if (section === 'github')
     $('#token').oninput = (e) => {
-      token = e.target.value
+      token = e.target.value.trim()
+      $('#tokenInfo').textContent = tokenSaved
+        ? 'Neuen Token speichern, um den bisherigen zu ersetzen.'
+        : 'Nur für diese Sitzung.'
+      $('[data-act=forgetToken]').disabled = !token && !tokenSaved
       base = null
       client = null
     }
@@ -164,12 +183,55 @@ function render() {
     $('#form').oninput = () => lineVisibility($('#form'))
   }
 }
+const milestones = [
+  ['editions', 'Edition', 'Lege die erste Sammlung an.'],
+  ['rarities', 'Seltenheit', 'Bestimme Farbe und Ziehgewicht.'],
+  ['variants', 'Variante', 'Lege eine ziehbare Grundvariante an.'],
+  ['cards', 'Karte', 'Lade ein Motiv hoch und wähle den Status „Veröffentlicht“.'],
+  ['boosters', 'Booster', 'Wähle die Karten für dein erstes Pack.'],
+]
+function nextStep() {
+  return milestones.find(([k]) =>
+    k === 'cards' ? !d.cards.some((c) => c.status === 'published' && c.obtainable) : !d[k].length,
+  )
+}
+function onboarding() {
+  let current = nextStep()
+  return (
+    '<div class="panel welcome stack"><h2>Dein Kartenstudio</h2><p>Erstelle deine erste Edition und fülle sie mit eigenen Karten.</p><div class="row">' +
+    B('setup:' + current[0], current[1] + ' anlegen', 'Plus', 'primary') +
+    B('watch', 'Öffnung ansehen', 'Sparkles') +
+    '</div></div><div class="spread"><h2>Erste Schritte</h2><small>' +
+    milestones.filter(([k]) => d[k].length).length +
+    ' / 5</small></div><div class="stack setup">' +
+    milestones
+      .map(([k, label, helper], i) =>
+        B(
+          'setup:' + k,
+          '<span class="stepNumber">' +
+            (d[k].length ? I('Check') : i + 1) +
+            '</span><span><b>' +
+            label +
+            '</b><small>' +
+            helper +
+            '</small></span>' +
+            I('ChevronRight'),
+          '',
+          current[0] === k ? 'focusStep' : '',
+        ),
+      )
+      .join('') +
+    '</div>'
+  )
+}
 function dashboard() {
+  if (nextStep()) return onboarding()
   return (
     '<div class="panel welcome stack"><h2>Dein Kartenstudio</h2><p>Lokaler Entwurf · Stand ' +
     state.revision +
     '</p><div class="row">' +
     B('newCard', 'Karte erstellen', 'Plus', 'primary') +
+    B('watch', 'Öffnung ansehen', 'Sparkles') +
     B('nav:github', 'Veröffentlichung vorbereiten', 'Upload') +
     '</div></div><div class="grid">' +
     ['cards', 'boosters', 'editions', 'events', 'evolutions', 'codes']
@@ -227,7 +289,10 @@ function catalogList() {
           ' · ' +
           enabled(x) +
           '</small></div></div><div class="row">' +
-          (k === 'boosters' ? B('simulate:' + x.id, 'Simulieren', 'FlaskConical') : '') +
+          (k === 'boosters'
+            ? B('watch:' + x.id, 'Vorschau', 'Eye') +
+              B('simulate:' + x.id, 'Simulieren', 'FlaskConical')
+            : '') +
           (k === 'cards' ? B('duplicate:' + x.id, '', 'Copy', '', 'aria-label="Duplizieren"') : '') +
           (k === 'codes' && state.plain[x.id]
             ? B('copy:' + x.id, '', 'Copy', '', 'aria-label="Code kopieren"')
@@ -278,6 +343,24 @@ function settings() {
   )
 }
 function editor(k, id, duplicate = false, seed = {}) {
+  if (k === 'cards') {
+    const missing = milestones.slice(0, 3).filter(([key]) => !d[key].length)
+    if (missing.length)
+      return show(
+        '<div class="stack"><h2>Vor der ersten Karte</h2><p>Diese Grundlagen fehlen noch.</p>' +
+          missing.map(([key, label]) => B('setup:' + key, label + ' anlegen', 'Plus')).join('') +
+          '</div>',
+      )
+  }
+  if (
+    ['evolutions', 'boosters'].includes(k) &&
+    !d.cards.some((c) => c.status === 'published' && c.obtainable)
+  )
+    return show(
+      '<div class="stack"><h2>Karten fehlen</h2><p>Lege zuerst eine veröffentlichte, ziehbare Karte an.</p>' +
+        B('nav:cards', 'Karten verwalten', 'Layers') +
+        '</div>',
+    )
   const fresh = !id || duplicate,
     many = k === 'bulk'
   const x = id ? structuredClone(item(d[k], id)) : many ? {} : { ...blank(k, d), ...seed }
@@ -533,14 +616,11 @@ async function restore(e) {
       if (row) check((await coupon(c)) === row.codeHash)
     }
     for (const [p, data] of Object.entries(x.media))
-      check(
-        validPath(p) && /^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(data),
-        'Ungültiges Bild',
-      )
+      check(validPath(p) && (await decodeImage(p, encodeImage(data))), 'Ungültiges Bild')
     for (const p of assets(x.data)) {
       check(starter.includes(p) || x.media[p], 'Bild fehlt: ' + p)
       const img = new Image()
-      img.src = x.media[p] || p
+      img.src = x.media[p] || imageURL(p)
       await img.decode()
     }
     if (confirm('Lokalen Entwurf, Medien und Codeliste ersetzen?')) {
@@ -567,11 +647,23 @@ function publishing() {
       .map(([k, v]) => field(v, '<input id="' + k + '" value="' + h(cfg[k]) + '">'))
       .join('') +
     field(
-      'Fine-grained Token · nur im Arbeitsspeicher',
+      'Fine-grained GitHub-Token',
       '<input id="token" autocomplete="off" type="password" placeholder="' +
-        (token ? 'Token für Sitzung gesetzt' : 'Contents · Read and write') +
+        (tokenSaved
+          ? 'Gespeicherter Token aktiv'
+          : token
+            ? 'Token für Sitzung gesetzt'
+            : 'Contents · Read and write') +
         '">',
     ) +
+    '<small id="tokenInfo">' +
+    (tokenSaved
+      ? 'Token ist auf diesem Gerät gespeichert.'
+      : 'Ohne Speichern gilt der Token nur für diese Sitzung.') +
+    '</small><p>Nur auf einem privaten Gerät speichern. Wer dieses Browserprofil oder den Code der Studio-Seite kontrolliert, kann den Zugang nutzen.</p><div class="row">' +
+    B('keepToken', 'Token lokal speichern', 'Save') +
+    B('forgetToken', 'Token entfernen', 'Trash2', '', '' + (tokenSaved || token ? '' : 'disabled')) +
+    '</div>' +
     B('sync', 'GitHub-Stand laden', 'RefreshCw') +
     '</div><div class="panel stack"><h2>Veröffentlichung</h2><p>Nur Spielinhalte. Die Spieler-App muss bereits auf dem Zielbranch eingerichtet sein. Zielkonflikte erfordern eine neue Synchronisation.</p>' +
     (base
@@ -658,7 +750,7 @@ async function review() {
   }
   plan = { base, data, message, version: remoteVersion + 1, media: { ...state.media } }
   for (const p of files)
-    if (!plan.media[p]) plan.media[p] = await dataUrl(await (await fetch(p)).blob())
+    if (!plan.media[p]) plan.media[p] = await dataUrl(await (await fetch(imageURL(p))).blob())
   show(
     '<div class="stack"><h2>Freigabe prüfen</h2><b>' +
       h(cfg.owner + '/' + cfg.repo + ' · ' + cfg.branch + ' / ' + cfg.folder) +
@@ -683,6 +775,54 @@ async function review() {
 }
 async function click(act, el) {
   const [a, k, id] = act.split(':')
+  if (a === 'keepToken') {
+    check(token, 'Bitte zuerst einen Token eingeben.')
+    const cfg = Object.fromEntries(Object.keys(cfgFields).map((k) => [k, $('#' + k).value.trim()]))
+    await remember(db, token)
+    tokenSaved = true
+    state.target = cfg
+    base = null
+    client = null
+    await save('Token auf diesem Gerät gespeichert.')
+    return
+  }
+  if (a === 'forgetToken') {
+    await forget(db)
+    token = ''
+    tokenSaved = false
+    base = client = plan = null
+    $('#token').value = ''
+    $('#token').placeholder = 'Contents · Read and write'
+    $('#tokenInfo').textContent = 'Kein Token gespeichert.'
+    el.disabled = true
+    for (const action of ['review', 'history']) $('[data-act=' + action + ']')?.remove()
+    toast('Token entfernt.')
+    return
+  }
+  if (a === 'watch') {
+    const pack = k ? item(d.boosters, k) : d.boosters[0] || { name: d.config.title, size: 5 }
+    return opening(
+      pack,
+      pack.size,
+      () => {
+        sound('reward')
+        show(
+          '<div class="stack"><h2>Öffnungsvorschau</h2><p>Die Vorschau verändert keine Bestände.</p>' +
+            B('watch' + (k ? ':' + k : ''), 'Erneut ansehen', 'RefreshCw', 'primary') +
+            '</div>',
+        )
+      },
+      src,
+    )
+  }
+  if (a === 'setup') {
+    modal.close()
+    if (d[k].length) {
+      section = k
+      render()
+    } else editor(k)
+    return
+  }
   if (a === 'menu') {
     el.setAttribute('aria-expanded', String($('nav').classList.toggle('open')))
     return
@@ -695,6 +835,7 @@ async function click(act, el) {
     return
   }
   if (a === 'nav') {
+    modal.close()
     selected.clear()
     section = k
     render()
@@ -859,26 +1000,31 @@ async function click(act, el) {
   }
 }
 async function start() {
+  installSfx()
   hook(click)
   db = await openDB('editor')
   const catalog = await load(db)
   starter = assets(catalog.data)
-  const samples = {}
-  for (const code of ['DENTAL', 'LUMINA', 'AURORA']) {
-    const codeHash = await coupon(code),
-      row = catalog.data.codes.find((x) => x.codeHash === codeHash)
-    if (row) samples[row.id] = code
+  try {
+    token = await unlock(db)
+    tokenSaved = !!token
+  } catch {
+    toast('Token konnte nicht entsperrt werden. Bitte neu speichern.')
   }
+  const previous = await new Promise((resolve) => {
+    const r = db.transaction('previous').objectStore('previous').get('state')
+    r.onsuccess = () => resolve(r.result?.target)
+  })
   state = await update(
     db,
     'state',
     (current) =>
       current || {
         revision: 0,
-        plain: samples,
+        plain: {},
         media: {},
         data: catalog.data,
-        target: { owner: '', repo: '', branch: 'main', folder: '', url: '' },
+        target: previous || { owner: '', repo: '', branch: 'main', folder: '', url: '' },
       },
   )
   d = state.data

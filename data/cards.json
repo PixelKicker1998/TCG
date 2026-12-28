@@ -378,5 +378,100 @@
     "full": false,
     "transparent": false,
     "silhouette": ""
+  },
+  {
+    "id": "cards-74f67f51",
+    "name": "Johannes - Behandler",
+    "status": "published",
+    "collectionOrder": 21,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/3d649890de6b5569bf2802c49fa94e8f.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-ec2188c2-3",
+    "name": "Johannes - Praktikum",
+    "status": "published",
+    "collectionOrder": 22,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/75f0ad31f671060da2f7d792b02b77d2.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-dfa8c475-d",
+    "name": "Johannes - Kaffeepause",
+    "status": "published",
+    "collectionOrder": 23,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/0ffe49af9eb69db7c7e7d22e9545c125.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-50b57891-e",
+    "name": "Johannes - Büroarbeit",
+    "status": "published",
+    "collectionOrder": 24,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/6452b2f7060c3831a2f457cd1a2fbe85.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-ef36d382-0",
+    "name": "Johannes - Vorlesung",
+    "status": "published",
+    "collectionOrder": 26,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "legendary",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/c863db4d22247e6c7d6313d2c19e4c48.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
   }
 ]

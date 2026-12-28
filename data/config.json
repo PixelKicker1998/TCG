@@ -17,7 +17,41 @@
   "removed": {
     "boosters": [
       "boosters-7003f3fb",
-      "boosters-80aec0a6"
+      "boosters-80aec0a6",
+      "boosters-10be4138"
+    ]
+  },
+  "music": {
+    "tracks": [
+      {
+        "id": "original",
+        "name": "Dentara",
+        "path": "soundtrack.mp3"
+      },
+      {
+        "id": "b14504b6-e218-4d35-93b8-576d583c5c32",
+        "name": "8 bit version",
+        "path": "music/bcb9b7e3232737c470f161a4318fc655.m4a"
+      }
+    ],
+    "active": "b14504b6-e218-4d35-93b8-576d583c5c32"
+  },
+  "home": {
+    "seconds": 8,
+    "banners": [
+      {
+        "id": "cb3deab7-4fb6-4878-beb0-b0b6ac7870c4",
+        "name": "Starte dein Sammlung",
+        "subtitle": "Edition WS 2026 / 27",
+        "description": "",
+        "visual": "booster",
+        "link": "events",
+        "background": "",
+        "enabled": true,
+        "boosterId": "boosters-c00ac110",
+        "targetId": "events-01e779ca",
+        "button": "Willkommensbooster abholen"
+      }
     ]
   }
 }

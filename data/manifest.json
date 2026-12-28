@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
-  "contentVersion": 9,
-  "updatedAt": "2026-12-28T21:29:06.571Z",
+  "contentVersion": 10,
+  "updatedAt": "2026-12-28T22:02:04.688Z",
   "hashes": {
-    "cards": "8a4f9458f20b89ad9c887c332b5cefff30ce524bad258e98ade896fd63bd11a8",
-    "boosters": "c7a4d5fcd677e633152def88e39d2a5c2e4212c700b6864466d2065dade0502c",
-    "editions": "d4f4d4ed4985089f54c3d754be13002f66368c808007a06dd019229c8486d11f",
-    "categories": "e70f780e6302e5dc1d490160e2af32e9d949e6126cd91db1acf1c6ef5875cc8a",
+    "cards": "a02f1120f83f55911cd5185855a82b162b41a45be8bc80aa63d428df5c812dc3",
+    "boosters": "f5417f905b5500a4654d6cfb43a5803d4c676f80d5ff94d157394fa7b61e31bf",
+    "editions": "e331c46086354ccb4f7f558c4c8f781b8f6fefd63674cadb6087be3662342b29",
+    "categories": "cbe0dbd6ed915beb97703e09d0911928b8d3e585cdefa7aa8c36766d56fc8753",
     "rarities": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "evolutions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "variants": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "events": "fae39812f1a253cfbc6b9ab803d32ecd22f7b7802376400d918fdade61b570fc",
-    "codes": "b0d48d4286010508abd27cde5db24ea991243276446b6a4ff049860c7149e174",
+    "events": "5bfb3c34ab5aa3f1602bcada2dca3bd572eddc1b7bc0b1441038705b7256b7e9",
+    "codes": "aba46e09d9acfbe71043314c1286f1db1d2d2c236cc5d09c3ddd6144bdb1ce40",
     "achievements": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "economy": "50ab566deeedb323473c05973865473b14a3143308599a8b5fa390c955525594",
-    "config": "a6585bee48a68dcb0e80034fdcf8cea2b045f0cca343175da75f24646534a4e8"
+    "config": "40c5a517f22f0b04b48d9f9d0b5ae747f3129679954c9d3544badfe2ffca0f2e"
   }
 }

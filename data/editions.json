@@ -10,5 +10,17 @@
     "start": "",
     "end": "",
     "archived": true
+  },
+  {
+    "id": "editions-4c24a7f3",
+    "name": "Season WS 2026/27 ",
+    "color": "#2c1376",
+    "order": 1,
+    "rewards": [],
+    "description": "",
+    "artwork": "",
+    "start": "",
+    "end": "",
+    "archived": false
   }
 ]

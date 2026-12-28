@@ -1,12 +1,18 @@
 [
   {
-    "id": "events-bbfc2d44",
-    "name": "Orden der Elfenbeinkrone",
-    "rewards": [],
+    "id": "events-01e779ca",
+    "name": "Willkommensbooster ",
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 3,
+        "boosterId": "boosters-c00ac110"
+      }
+    ],
     "enabled": true,
     "description": "",
     "type": "gift",
-    "artwork": "assets/1d8984c60e94a07490cf3abc998763cc.dta",
+    "artwork": "",
     "start": "",
     "end": ""
   }

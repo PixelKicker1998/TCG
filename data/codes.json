@@ -1,103 +1,15 @@
 [
   {
-    "id": "codes-31c98411",
-    "rewards": [
-      {
-        "type": "card",
-        "quantity": 3,
-        "cardId": "cards-8a4fc203-a",
-        "variantId": "holographic"
-      }
-    ],
-    "enabled": false,
-    "start": "",
-    "end": "",
-    "codeHash": "8b40cfbaa7b413abbf1f9ead798b6c983304eec4b3a361dc060e182aa57adfb7"
-  },
-  {
-    "id": "codes-f0dd6178",
-    "rewards": [],
-    "enabled": false,
-    "start": "",
-    "end": "",
-    "codeHash": "f18dbf519fd9b8eac8eb8ee5dceb25777407e070592f5280767cb8ac40246a1e"
-  },
-  {
-    "id": "codes-041a94f6",
-    "rewards": [],
-    "enabled": false,
-    "start": "",
-    "end": "",
-    "codeHash": "f3abab97a4b9fc9bc200c2ead1477cd556abe39ae744f79c42e0b4f18a5d3551"
-  },
-  {
-    "id": "codes-e9cfad02",
-    "rewards": [
-      {
-        "type": "card",
-        "quantity": 5,
-        "cardId": "cards-8a4fc203-a",
-        "variantId": "holographic"
-      }
-    ],
-    "enabled": true,
-    "start": "",
-    "end": "",
-    "codeHash": "4df643731a2411ab33c1896893893a2e150d4f190df862ec486ca00bc4b0d97a"
-  },
-  {
-    "id": "codes-e9cfad02-1",
-    "rewards": [
-      {
-        "type": "card",
-        "quantity": 5,
-        "cardId": "cards-8a4fc203-a",
-        "variantId": "holographic"
-      }
-    ],
-    "enabled": true,
-    "start": "",
-    "end": "",
-    "codeHash": "bb42288c9245a4d1fe7f8ac53ce6967e90bd2e24e7e6d41ca90a05eac6d723ed"
-  },
-  {
     "rewards": [
       {
         "type": "currency",
-        "quantity": 300
+        "quantity": 1500
       }
     ],
     "enabled": true,
-    "id": "codes-c89c4c64",
+    "id": "codes-6b4ce03d",
     "start": "",
     "end": "",
-    "codeHash": "e395ea8066cd12eba203462e78f7ddea5ca90554bae0c426ea1d246c40e833d2"
-  },
-  {
-    "rewards": [
-      {
-        "type": "currency",
-        "quantity": 1000
-      }
-    ],
-    "enabled": true,
-    "id": "codes-0b8b732d",
-    "start": "",
-    "end": "",
-    "codeHash": "f77e7b233ed50d502dea985aeca7e1b948b8823692aa7abea02deacb7b99c4c7"
-  },
-  {
-    "rewards": [
-      {
-        "type": "booster",
-        "quantity": 5,
-        "boosterId": "boosters-10be4138"
-      }
-    ],
-    "enabled": true,
-    "id": "codes-f833147d",
-    "start": "",
-    "end": "",
-    "codeHash": "faad73056f9b341de4b119159a9b4802025d136c89ad2f81c200f3b06dd22e64"
+    "codeHash": "7b353e0852b9eb49b7d37eda982b4403bf6d88f4abdad520f32aee5e0fb416aa"
   }
 ]

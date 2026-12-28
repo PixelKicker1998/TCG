@@ -1,16 +1,16 @@
 [
   {
-    "id": "boosters-10be4138",
-    "name": "Freibeuter der Smaragdküste",
+    "id": "boosters-c00ac110",
+    "name": "Vorklinik - Personalbooster",
     "special": false,
     "price": 200,
-    "size": 3,
-    "bonus": 70,
+    "size": 2,
+    "bonus": 0,
     "editions": [
-      "editions-9e95d576"
+      "editions-4c24a7f3"
     ],
     "tags": [
-      "categories-69ce28ef"
+      "categories-3087c439"
     ],
     "include": [],
     "exclude": [],
@@ -18,11 +18,10 @@
     "duplicates": true,
     "enabled": true,
     "description": "",
-    "artwork": "assets/12c3d0fade8339e7cc1508bfba57e76c.dta",
+    "artwork": "assets/c51d57710491b24ad93c08ef52bc127c.dta",
     "protection": false,
     "start": "",
     "end": "",
-    "event": "",
-    "suspended": "archive"
+    "event": ""
   }
 ]

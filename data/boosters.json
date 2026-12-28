@@ -1,40 +1,5 @@
 [
   {
-    "id": "boosters-7003f3fb",
-    "name": "Orden der Elfenbeinkrone",
-    "special": false,
-    "price": 200,
-    "size": 4,
-    "bonus": 20,
-    "editions": [
-      "editions-9e95d576"
-    ],
-    "tags": [
-      "categories-4205fa5c"
-    ],
-    "include": [
-      "cards-1bc4aa56",
-      "cards-73d428c4",
-      "cards-d3f1ab91-3",
-      "cards-a87049cb-b",
-      "cards-2474bf16-2",
-      "cards-e3fe3ae3-a",
-      "cards-10397818-7",
-      "cards-e88e2517-f",
-      "cards-424ac72b-7"
-    ],
-    "exclude": [],
-    "guaranteed": [],
-    "duplicates": true,
-    "enabled": true,
-    "description": "",
-    "artwork": "assets/225ad3229d58ea23f6cda79fc1c1d946.dta",
-    "protection": false,
-    "start": "",
-    "end": "",
-    "event": ""
-  },
-  {
     "id": "boosters-10be4138",
     "name": "Freibeuter der Smaragdküste",
     "special": false,
@@ -57,30 +22,7 @@
     "protection": false,
     "start": "",
     "end": "",
-    "event": ""
-  },
-  {
-    "id": "boosters-80aec0a6",
-    "name": "Könige von Dentara ",
-    "special": false,
-    "price": 1000,
-    "size": 1,
-    "bonus": 0,
-    "editions": [],
-    "tags": [],
-    "include": [
-      "cards-8a4fc203-a",
-      "cards-8dceab88-f"
-    ],
-    "exclude": [],
-    "guaranteed": [],
-    "duplicates": true,
-    "enabled": false,
-    "description": "Enthält einen der Könige von Dentara ",
-    "artwork": "assets/1d8984c60e94a07490cf3abc998763cc.dta",
-    "protection": false,
-    "start": "2026-12-28T00:00:00.000Z",
-    "end": "2026-12-30T23:00:00.000Z",
-    "event": ""
+    "event": "",
+    "suspended": "archive"
   }
 ]

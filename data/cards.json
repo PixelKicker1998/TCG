@@ -2,7 +2,7 @@
   {
     "id": "cards-1bc4aa56",
     "name": "Elfenbein-Alchemist",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 1,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -21,7 +21,7 @@
   {
     "id": "cards-73d428c4",
     "name": "Elfenbein-Bannerträger",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 2,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -40,7 +40,7 @@
   {
     "id": "cards-d3f1ab91-3",
     "name": "Elfenbein-Barde",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 3,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -59,7 +59,7 @@
   {
     "id": "cards-a87049cb-b",
     "name": "Elfenbein-Schütze",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 4,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -78,7 +78,7 @@
   {
     "id": "cards-2474bf16-2",
     "name": "Elfenbein-Falkner",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 5,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -97,7 +97,7 @@
   {
     "id": "cards-e3fe3ae3-a",
     "name": "Elfenbein-Schmied",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 6,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -116,7 +116,7 @@
   {
     "id": "cards-10397818-7",
     "name": "Elfenbein-Wächter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 7,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -135,7 +135,7 @@
   {
     "id": "cards-8a4fc203-a",
     "name": "Elfenbein-König",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 8,
     "editionId": "editions-9e95d576",
     "minimum": "holographic",
@@ -154,7 +154,7 @@
   {
     "id": "cards-e88e2517-f",
     "name": "Elfenbein-Reiter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 9,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -173,7 +173,7 @@
   {
     "id": "cards-424ac72b-7",
     "name": "Elfenbein-Ritter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 10,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -192,7 +192,7 @@
   {
     "id": "cards-47b45a3a",
     "name": "Kamerad der Freibeuter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 11,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -211,7 +211,7 @@
   {
     "id": "cards-0ac66624-6",
     "name": "Beute in der Schädelgrotte",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 12,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -230,7 +230,7 @@
   {
     "id": "cards-c275ba64-1",
     "name": "Hafen-Halunke",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 13,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -249,7 +249,7 @@
   {
     "id": "cards-bb1238ca-3",
     "name": "Angriff der Freibeuter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 14,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -268,7 +268,7 @@
   {
     "id": "cards-95e36915-4",
     "name": "Kapitän der Smaragdflotte",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 15,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -287,7 +287,7 @@
   {
     "id": "cards-8dceab88-f",
     "name": "König der Freibeuter",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 16,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -306,7 +306,7 @@
   {
     "id": "cards-08a5bacc-9",
     "name": "Seelen-Laterne",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 17,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -325,7 +325,7 @@
   {
     "id": "cards-1d44fb2a-b",
     "name": "Kartograph",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 18,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -344,7 +344,7 @@
   {
     "id": "cards-3a08c0af-8",
     "name": "Pakt mit dem Kraken",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 19,
     "editionId": "editions-9e95d576",
     "minimum": "common",
@@ -363,7 +363,7 @@
   {
     "id": "cards-71a42fd4-8",
     "name": "Steuermann",
-    "status": "published",
+    "status": "archived",
     "collectionOrder": 20,
     "editionId": "editions-9e95d576",
     "minimum": "common",

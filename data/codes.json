@@ -16,28 +16,16 @@
   },
   {
     "id": "codes-f0dd6178",
-    "rewards": [
-      {
-        "type": "booster",
-        "quantity": 1,
-        "boosterId": "boosters-7003f3fb"
-      }
-    ],
-    "enabled": true,
+    "rewards": [],
+    "enabled": false,
     "start": "",
     "end": "",
     "codeHash": "f18dbf519fd9b8eac8eb8ee5dceb25777407e070592f5280767cb8ac40246a1e"
   },
   {
     "id": "codes-041a94f6",
-    "rewards": [
-      {
-        "type": "booster",
-        "quantity": 20,
-        "boosterId": "boosters-7003f3fb"
-      }
-    ],
-    "enabled": true,
+    "rewards": [],
+    "enabled": false,
     "start": "",
     "end": "",
     "codeHash": "f3abab97a4b9fc9bc200c2ead1477cd556abe39ae744f79c42e0b4f18a5d3551"

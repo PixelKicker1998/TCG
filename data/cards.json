@@ -456,6 +456,25 @@
     "silhouette": ""
   },
   {
+    "id": "cards-315a358f-c",
+    "name": "Johannes - Reparateur",
+    "status": "published",
+    "collectionOrder": 25,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-3087c439"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/5bca0c1712957656a7d12aa5d71bd6b8.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
     "id": "cards-ef36d382-0",
     "name": "Johannes - Vorlesung",
     "status": "published",

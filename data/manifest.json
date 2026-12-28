@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "contentVersion": 10,
-  "updatedAt": "2026-12-28T22:02:04.688Z",
+  "contentVersion": 11,
+  "updatedAt": "2026-12-28T22:02:54.877Z",
   "hashes": {
-    "cards": "a02f1120f83f55911cd5185855a82b162b41a45be8bc80aa63d428df5c812dc3",
+    "cards": "0700640b5af67abf10884ffb752f685f17097e0b55432890995c639d1af98087",
     "boosters": "f5417f905b5500a4654d6cfb43a5803d4c676f80d5ff94d157394fa7b61e31bf",
     "editions": "e331c46086354ccb4f7f558c4c8f781b8f6fefd63674cadb6087be3662342b29",
     "categories": "cbe0dbd6ed915beb97703e09d0911928b8d3e585cdefa7aa8c36766d56fc8753",

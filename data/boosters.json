@@ -75,7 +75,7 @@
     "exclude": [],
     "guaranteed": [],
     "duplicates": true,
-    "enabled": true,
+    "enabled": false,
     "description": "Enthält einen der Könige von Dentara ",
     "artwork": "assets/1d8984c60e94a07490cf3abc998763cc.dta",
     "protection": false,

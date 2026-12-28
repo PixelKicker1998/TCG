@@ -1,25 +1,12 @@
-import { $, btn as B, icon, esc as h, show, num, modal } from './shared/ui.js'
-import { available, effective, saleEnd, packsToOpen, upgradePlan } from './shared/game.js'
+import { $, btn as B, esc as h, show, num, modal } from './shared/ui.js'
+import { available, effective, packsToOpen, upgradePlan } from './shared/game.js'
 import { item, check } from './shared/rules.js'
 import { tier } from './shared/tiers.js'
 import { imageURL } from './shared/images.js'
 
 export const cardCount = (n) => num(n) + (n === 1 ? ' Karte' : ' Karten')
 export const upgradeCount = (n) => num(n) + (n === 1 ? ' Upgrade' : ' Upgrades')
-function duration(ms) {
-  const n = Math.max(0, Math.ceil(ms / 1000)),
-    days = Math.floor(n / 86400)
-  const clock = [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60]
-    .map((x) => String(x).padStart(2, '0'))
-    .join(':')
-  return n ? (days ? days + ' T. ' : '') + clock : 'Angebot beendet'
-}
-export function timer(d, b) {
-  const end = saleEnd(d, b)
-  if (!Number.isFinite(end) || (!available(d, b) && end > Date.now())) return ''
-  const left = end - Date.now()
-  return `<span class="saleTimer" title="${h(new Date(end).toLocaleString('de-DE'))}">${icon('Clock', 16)} <time data-sale-end="${end}" datetime="${new Date(end).toISOString()}">${left > 0 ? 'Noch ' : ''}${duration(left)}</time></span>`
-}
+import { duration, timer } from './shared/banners.js'
 export function tickTimers(d, refresh) {
   let expired = false
   const now = Date.now()

@@ -1,4 +1,5 @@
 import './peer.min.js'
+import { categoriesFor } from './shared/catalog.js'
 import { identity, validPublicKey, relay } from './relay.js'
 import { tier, score } from './shared/tiers.js'
 import { imageURL } from './shared/images.js'
@@ -7,6 +8,7 @@ import { uid, check, item, random } from './shared/rules.js'
 import { free, copies, validCard } from './shared/game.js'
 import { btn as B, esc as h, toast, $, face, options } from './shared/ui.js'
 
+const tradable = (d, id) => d.cards.some((x) => x.id === id && x.status === 'published')
 export function trade({ get, render, run }) {
   let peer,
     conn,
@@ -36,12 +38,12 @@ export function trade({ get, render, run }) {
     conn.send({ kind, mid: uid(), ...data })
   }
   const profile = (s) => ({
-    avatar: s.avatar || Object.keys(s.seen).at(-1) || '',
+    avatar: [s.avatar, ...Object.keys(s.seen).reverse()].find((id) => tradable(get().d, id)) || '',
     score: score(s),
     count: s.cards.length,
   })
   function readProfile(d, m) {
-    const c = d.cards.find((x) => x.id === m.avatar)
+    const c = d.cards.find((x) => x.id === m.avatar && x.status === 'published')
     return {
       art: c ? imageURL(c.artwork) : '',
       points: Number.isSafeInteger(m.score) ? num(m.score) : '–',
@@ -457,7 +459,10 @@ export function trade({ get, render, run }) {
     if (m.kind === 'offer') {
       document.querySelector('dialog:has(.tradeZoom)')?.close()
       check(Array.isArray(m.cards) && m.cards.length <= 50 && typeof m.rev === 'string')
-      for (const c of m.cards) validCard(d, c)
+      for (const c of m.cards) {
+        validCard(d, c)
+        check(tradable(d, c.cardId), 'Legacy-Karten bleiben in der Sammlung.')
+      }
       other = { rev: m.rev, cards: m.cards }
       myYes = theirYes = false
     }
@@ -481,7 +486,15 @@ export function trade({ get, render, run }) {
     }
   }
   function share() {
-    send('inventory', { ids: [...new Set(get().s.cards.map((c) => c.cardId))] })
+    send('inventory', {
+      ids: [
+        ...new Set(
+          get()
+            .s.cards.filter((c) => tradable(get().d, c.cardId))
+            .map((c) => c.cardId),
+        ),
+      ],
+    })
   }
   async function click(key, id) {
     if (key === 'create') return connect()
@@ -521,7 +534,7 @@ export function trade({ get, render, run }) {
     if (key === 'page') page = Number(id)
     if (key === 'pick' && !reserved()) {
       const c = get().s.cards.find((x) => x.instanceId === id)
-      check(c && free(c), 'Karte nicht verfügbar.')
+      check(c && free(c) && tradable(get().d, c.cardId), 'Karte nicht verfügbar.')
       let cards = me.cards.filter((x) => x.instanceId !== id)
       if (cards.length === me.cards.length)
         cards.push({ cardId: c.cardId, instanceId: id, variantId: c.variantId })
@@ -609,7 +622,9 @@ export function trade({ get, render, run }) {
     const category = filter
       ? new Set(d.cards.filter((c) => c.categoryIds.includes(filter)).map((c) => c.id))
       : null
-    const selectable = s.cards.filter((c) => free(c) && (!category || category.has(c.cardId)))
+    const selectable = s.cards.filter(
+      (c) => free(c) && tradable(d, c.cardId) && (!category || category.has(c.cardId)),
+    )
     const pages = Math.ceil(selectable.length / perPage)
     page = Math.max(0, Math.min(pages - 1, page))
     const paging =
@@ -671,7 +686,14 @@ export function trade({ get, render, run }) {
         sharing,
       ) +
       '</div><div class="group"><select aria-label="Kategorie" id="tag">' +
-      options(d.categories, filter, 'Alle Kategorien') +
+      options(
+        categoriesFor(
+          d,
+          d.cards.filter((c) => c.status === 'published'),
+        ),
+        filter,
+        'Alle Kategorien',
+      ) +
       '</select>' +
       buttons('category', 'Filtern', 'SlidersHorizontal') +
       '</div>' +

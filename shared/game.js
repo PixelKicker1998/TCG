@@ -1,3 +1,4 @@
+import { visibleCards } from './catalog.js'
 import { item, uid, check, draw, prepare, number, active } from './rules.js'
 import { tier, higher, score, regular } from './tiers.js'
 export const free = (x) => !x.favorite && !x.reserved
@@ -54,7 +55,7 @@ export function saleEnd(d, b) {
 }
 export function packsToOpen(d, s, key) {
   return d.boosters
-    .filter((b) => (!key || b.id === key) && s.packs[b.id] > 0)
+    .filter((b) => !b.suspended && (!key || b.id === key) && s.packs[b.id] > 0)
     .map((b) => ({ b, quantity: s.packs[b.id] }))
 }
 export const day = (now = Date.now()) => Math.floor(now / 86400000)
@@ -85,6 +86,45 @@ export function initial(d) {
 }
 export function initialize(d, current, ranks) {
   if (!current) return initial(d)
+  migrate(current, ranks)
+  // A rollback to a prior catalog may reintroduce a previously removed ID.
+  if (current.retired) {
+    const cards = new Set(d.cards.map((c) => c.id)),
+      packs = new Set(d.boosters.map((b) => b.id))
+    const stored = current.retired
+    const returning = stored.cards.filter((c) => cards.has(c.cardId))
+    const returned = Object.keys(stored.packs).filter((id) => packs.has(id))
+    if (returning.length || returned.length) {
+      for (const c of returning) current.cards.push(c)
+      stored.cards = stored.cards.filter((c) => !cards.has(c.cardId))
+      for (const id of returned) {
+        current.packs[id] = (current.packs[id] || 0) + stored.packs[id]
+        delete stored.packs[id]
+      }
+      current.revision++
+    }
+  }
+  const removed = d.config.removed
+  if (removed) {
+    const cards = new Set(removed.cards || [])
+    const retired = current.cards.filter((c) => cards.has(c.cardId))
+    const packs = (removed.boosters || []).filter((id) => Object.hasOwn(current.packs, id))
+    if (retired.length || packs.length) {
+      check(
+        retired.every((c) => !c.reserved),
+        'Offenen Tausch zuerst abschließen.',
+      )
+      current.retired ??= { cards: [], packs: {} }
+      for (const c of retired) current.retired.cards.push(c)
+      current.cards = current.cards.filter((c) => !cards.has(c.cardId))
+      for (const id of packs) {
+        current.retired.packs[id] = current.packs[id]
+        delete current.packs[id]
+      }
+      current.revision++
+    }
+    if (cards.has(current.avatar)) current.avatar = ''
+  }
   verify(d, current, ranks)
   if (current.awaitingLaunch && (d.economy.start.length || d.cards.length || d.boosters.length)) {
     reward(d, current, d.economy.start, 'start')
@@ -118,11 +158,11 @@ export function migrate(s, ranks = {}) {
   check(s.schema === 3, 'Spielstandversion nicht unterstützt.')
   return s
 }
-export function validCard(d, c) {
+export function validCard(d, c, historical = false) {
   check(
     typeof c.instanceId === 'string' &&
       /^[a-f0-9-]{36}$/.test(c.instanceId) &&
-      item(d.cards, c.cardId) &&
+      ((historical && d.config.removed?.cards?.includes(c.cardId)) || item(d.cards, c.cardId)) &&
       tier(c.variantId),
     'Ungültiges Exemplar',
   )
@@ -158,7 +198,7 @@ export function verify(d, s, ranks) {
       'Historienwerte ungültig',
     )
     for (const c of [...(h.cards ?? []), ...(h.inputs ?? []), ...(h.card ? [h.card] : [])])
-      validCard(d, c)
+      validCard(d, c, true)
     if (h.quantity !== undefined) number(h.quantity, 1, Number.MAX_SAFE_INTEGER)
     if (h.type === 'upgrade' || h.type === 'evolve' || h.type === 'fusion')
       check(h.card && s.seen[h.card.cardId], 'Ergebnis fehlt')
@@ -170,7 +210,7 @@ export function verify(d, s, ranks) {
     number(n)
   }
   for (const [id, time] of Object.entries(s.seen)) {
-    item(d.cards, id)
+    if (!d.config.removed?.cards?.includes(id)) item(d.cards, id)
     check(Number.isFinite(time) && time > 0)
   }
   for (const id of Object.keys(s.variants)) check(tier(id))
@@ -199,7 +239,7 @@ export function verify(d, s, ranks) {
         Array.isArray(t.out),
       'Tauschprotokoll prüfen',
     )
-    for (const c of t.incoming) validCard(d, c)
+    for (const c of t.incoming) validCard(d, c, t.status !== 'prepared')
     if (t.status === 'prepared')
       for (const instance of t.out)
         check(s.cards.find((x) => x.instanceId === instance)?.reserved === id, 'Reservierung fehlt')
@@ -225,6 +265,8 @@ function add(d, s, row, source) {
 }
 function reward(d, s, rows, source) {
   for (const r of rows) {
+    if (r.type === 'card' && item(d.cards, r.cardId).status !== 'published') continue
+    if (r.type === 'booster' && item(d.boosters, r.boosterId).suspended) continue
     if (r.type === 'currency') s.balance += r.quantity
     if (r.type === 'booster') s.packs[r.boosterId] = (s.packs[r.boosterId] || 0) + r.quantity
     if (r.type === 'card')
@@ -237,7 +279,7 @@ function reward(d, s, rows, source) {
 }
 export const events = (d, t = Date.now()) => d.events.filter((e) => active(e, t))
 export const available = (d, x, t = Date.now()) =>
-  active(x, t) && (!x.event || active(item(d.events, x.event), t))
+  !x.suspended && active(x, t) && (!x.event || active(item(d.events, x.event), t))
 export function effective(d, base, t) {
   let b = structuredClone(base)
   for (const e of events(d, t).filter((e) => !e.booster || e.booster === b.id)) {
@@ -260,7 +302,7 @@ export function progress(d, s, x) {
   if (m === 'score') return score(s)
   if (m === 'rarity') return s.cards.filter((c) => c.variantId === x.filter).length
   if (['trade', 'open', 'upgrade', 'recycle'].includes(m)) return count(s, m)
-  return d.cards.filter(
+  return visibleCards(d, s).filter(
     (c) =>
       s.seen[c.id] &&
       (!x.complete || c.status === 'published') &&
@@ -344,6 +386,10 @@ export function apply(d, s, a, t = Date.now()) {
       check(
         groups.length && groups.every(({ b, quantity }) => s.packs[b.id] >= quantity),
         'Kein Booster vorhanden.',
+      )
+      check(
+        groups.every(({ b }) => !b.suspended),
+        'Booster pausiert.',
       )
       const packs = groups.map(({ b, quantity }) => ({ plan: prepare(d, b), quantity }))
       entry.type = 'open'
@@ -452,6 +498,7 @@ export function apply(d, s, a, t = Date.now()) {
       )
       for (const id of a.out) {
         const c = find(id)
+        check(item(d.cards, c.cardId).status === 'published', 'Legacy-Karten bleiben in der Sammlung.')
         check(free(c), 'Exemplar nicht verfügbar')
         c.reserved = key
       }
@@ -463,6 +510,7 @@ export function apply(d, s, a, t = Date.now()) {
       }))
       for (const c of incoming) {
         validCard(d, c)
+        check(item(d.cards, c.cardId).status === 'published', 'Legacy-Karten bleiben in der Sammlung.')
         check(!s.cards.some((x) => x.instanceId === c.instanceId), 'Exemplar schon vorhanden.')
       }
       check(new Set(incoming.map((x) => x.instanceId)).size === incoming.length)

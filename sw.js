@@ -1,12 +1,12 @@
 const path = new URL(self.registration.scope).pathname,
   prefix = 'shell-' + encodeURIComponent(path) + ':',
-  shell = prefix + 'fb85a20cca94',
+  shell = prefix + '4adeb24380ba',
   media = 'media-v2-' + path
 self.addEventListener('message', (e) => {
   if (e.data === 'activate-update') e.waitUntil(self.skipWaiting())
 })
 self.addEventListener('install', (e) => {
-  const requests = ["./","batches.js","icon192.png","icon512.png","index.html","main.js","manifest.webmanifest","music.js","peer-license.txt","peer.min.js","relay.js","shared/base.css","shared/cinzel-license.txt","shared/cinzel.woff2","shared/foil.dta","shared/foil.wav","shared/frames.js","shared/game.js","shared/icons.js","shared/images.js","shared/lucide-license.txt","shared/opening.css","shared/opening.js","shared/packs.dta","shared/rules.js","shared/sky.dta","shared/sound.js","shared/store.js","shared/tiers.js","shared/tree.js","shared/ui.js","soundtrack.mp3","style.css","trade.js"].map((path) => new Request(path, { cache: 'reload' }))
+  const requests = ["./","batches.js","icon192.png","icon512.png","index.html","install.js","main.js","manifest.webmanifest","music.js","peer-license.txt","peer.min.js","relay.js","shared/banners.js","shared/base.css","shared/catalog.js","shared/cinzel-license.txt","shared/cinzel.woff2","shared/foil.dta","shared/foil.wav","shared/frames.js","shared/game.js","shared/icons.js","shared/images.js","shared/lucide-license.txt","shared/opening.css","shared/opening.js","shared/packs.dta","shared/rules.js","shared/sky.dta","shared/sound.js","shared/store.js","shared/tiers.js","shared/tree.js","shared/ui.js","style.css","trade.js"].map((path) => new Request(path, { cache: 'reload' }))
   e.waitUntil(caches.open(shell).then((c) => c.addAll(requests)))
 })
 self.addEventListener('activate', (e) =>
@@ -30,6 +30,7 @@ self.addEventListener('fetch', (e) => {
   if (
     !url.href.startsWith(self.registration.scope) ||
     e.request.method !== 'GET' ||
+    /\.(mp3|m4a|ogg|aac|opus|flac)$/i.test(url.pathname) ||
     url.pathname.startsWith(path + 'data/')
   )
     return

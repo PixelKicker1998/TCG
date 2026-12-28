@@ -863,18 +863,6 @@ progress::-webkit-progress-value {
   }
 }
 
-.saleTimer {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  align-self: center;
-  color: #ffda8b;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
 .hero .saleTimer {
   align-self: flex-start;
   margin: 5px 0;
@@ -976,5 +964,138 @@ progress::-webkit-progress-value {
   }
   .stepper input {
     font-size: 18px;
+  }
+}
+
+.spotNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.spotNav button {
+  min-width: 44px;
+}
+[id^='spotTarget-'] {
+  scroll-margin-block: 100px;
+}
+[id^='spotTarget-']:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.install {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, #09101c40, #090e1b 90%),
+    var(--sky, none) center top / cover;
+}
+.install section {
+  width: min(100%, 590px);
+  min-width: 0;
+  padding: clamp(20px, 5vw, 44px);
+  border: 1px solid #e6c27b45;
+  border-radius: 22px;
+  background: #0b1222ed;
+  box-shadow: 0 24px 80px #040611ad;
+}
+.installBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
+  font: 650 22px var(--serif);
+  letter-spacing: 0.1em;
+  margin-bottom: 24px;
+}
+.install h1 {
+  margin-bottom: 8px;
+}
+.install .platforms {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 24px 0 16px;
+}
+.platforms button {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.platforms [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: #e4b85e88;
+  background: #3a2f21;
+}
+.install .steps {
+  padding: 18px;
+  border-radius: 12px;
+  background: #162138;
+}
+.steps a {
+  font-size: 13px;
+}
+.steps ol {
+  counter-reset: guide;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  margin: 18px 0 0;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  align-items: start;
+  counter-increment: guide;
+}
+.steps li:before {
+  content: counter(guide);
+  background: #263651;
+  border-radius: 50%;
+  line-height: 26px;
+  text-align: center;
+  color: var(--gold);
+  font-weight: 600;
+}
+.install footer {
+  margin-top: 20px;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+#installNow {
+  width: 100%;
+  margin-top: 18px;
+}
+#installNow[hidden] {
+  display: none;
+}
+@media (max-width: 520px) {
+  .install section {
+    padding: 18px;
+  }
+  .installBrand {
+    margin-bottom: 16px;
+  }
+  .install .steps {
+    padding: 14px;
+    font-size: 14px;
+  }
+  .install h1 {
+    font-size: 28px;
+  }
+  .platforms button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .install .platforms {
+    margin-top: 16px;
   }
 }

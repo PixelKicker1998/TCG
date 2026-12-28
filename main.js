@@ -2,7 +2,6 @@ import {
   purchase,
   confirmPacks,
   confirmUpgrades,
-  timer,
   tickTimers,
   cardCount,
   upgradeCount,
@@ -11,7 +10,7 @@ import { upgradePlan } from './shared/game.js'
 import { imageURL } from './shared/images.js'
 import { opening } from './shared/opening.js'
 import { installSfx, mute, sound } from './shared/sound.js'
-import { check, uid, item, coupon, ordered, range, active, pool } from './shared/rules.js'
+import { check, uid, item, coupon, range, active, pool } from './shared/rules.js'
 import {
   apply,
   initialize,
@@ -48,10 +47,14 @@ import {
   numberLabel,
   fail,
 } from './shared/ui.js'
+import { visibleCards, categoriesFor, playable } from './shared/catalog.js'
+import { guide } from './install.js'
 import { music } from './music.js'
 import { tiers, tier, higher, score } from './shared/tiers.js'
 import { frame } from './shared/frames.js'
 import { trade } from './trade.js'
+import { bannerActive, bannerHTML, timer } from './shared/banners.js'
+import { reduced } from './shared/opening.js'
 const routes = {
   start: ['Start', 'House'],
   booster: ['Booster', 'Layers'],
@@ -96,10 +99,15 @@ const coin = () =>
     ? '<img width="23" alt="" src="' + imageURL(d.economy.artwork) + '">'
     : '<span class="coin">' + h(d.economy.symbol) + '</span>'
 const dailyReady = () => d.economy.dailyEnabled && s.lastDay < day()
-const visible = () => ordered(d).filter((c) => c.status === 'published' || s.seen[c.id])
-const totalPacks = () => Object.values(s.packs).reduce((a, b) => a + b, 0)
-const recent = () => Object.keys(s.seen).reverse().map(card)
-const avatar = () => card(s.seen[s.avatar] ? s.avatar : Object.keys(s.seen).at(-1)).artwork
+let collection, knownIds
+const visible = () => collection
+const totalPacks = () => d.boosters.reduce((n, b) => n + (b.suspended ? 0 : s.packs[b.id] || 0), 0)
+const recent = () =>
+  Object.keys(s.seen)
+    .reverse()
+    .filter((id) => knownIds.has(id))
+    .map(card)
+const avatar = () => card(knownIds.has(s.avatar) ? s.avatar : recent()[0].id).artwork
 const session = trade({
   get: () => ({ d, s }),
   run,
@@ -108,7 +116,9 @@ const session = trade({
   },
 })
 function render() {
-  music(s.settings)
+  collection = visibleCards(d, s)
+  knownIds = new Set(collection.filter((c) => s.seen[c.id]).map((c) => c.id))
+  music(s.settings, d.config)
   mute(!!s.settings.muted)
   document.body.classList.toggle('still', !!s.settings.still)
   const gift =
@@ -134,7 +144,7 @@ function render() {
     B('gift', '', 'Gift', 'plain gift ' + (gift ? 'dot' : ''), 'aria-label="Belohnungen"') +
     B(
       'menu',
-      (Object.keys(s.seen).length ? '<img alt="" src="' + imageURL(avatar()) + '">' : I('User')) +
+      (knownIds.size ? '<img alt="" src="' + imageURL(avatar()) + '">' : I('User')) +
         '<span class="score">' +
         num(score(s)) +
         '</span>' +
@@ -198,27 +208,88 @@ function stats(list = visible()) {
     })
     .join('')
 }
+let currentSpot = '',
+  spotChanged = 0,
+  paused = null,
+  visibleSpots = ''
+const liveSpots = () => (d.config.home?.banners || []).filter((b) => bannerActive(d, b))
+function spots() {
+  const banners = liveSpots()
+  visibleSpots = banners.map((b) => b.id).join(',')
+  if (!banners.length) {
+    currentSpot = ''
+    return ''
+  }
+  const b = banners.find((b) => b.id === currentSpot) || banners[0]
+  if (currentSpot !== b.id) {
+    currentSpot = b.id
+    spotChanged = Date.now()
+  }
+  const controls =
+    banners.length === 1
+      ? ''
+      : `<div class="spotNav">
+  ${B('spotStep:prev', '', 'ChevronLeft', 'plain', 'aria-label="Vorheriger Banner"')}
+  <span aria-live="off">${banners.indexOf(b) + 1} / ${banners.length}</span>
+  ${B('spotStep:next', '', 'ChevronRight', 'plain', 'aria-label="Nächster Banner"')}
+  ${d.config.home.seconds ? B('spotStep:pause', (paused ?? reduced()) ? 'Abspielen' : 'Pause', 'Clock', 'link') : ''}</div>`
+  return (
+    '<div id="homeSpots" aria-label="Aktuelles" role="region">' + bannerHTML(d, b) + controls + '</div>'
+  )
+}
+function changeSpot(direction, automatic = false) {
+  const node = $('#homeSpots'),
+    banners = liveSpots()
+  if (!node || !banners.length) return render()
+  if (direction === 'pause') paused = !(paused ?? reduced())
+  else {
+    const index = banners.findIndex((b) => b.id === currentSpot)
+    currentSpot =
+      banners[(index + (direction === 'prev' ? -1 : 1) + banners.length) % banners.length].id
+  }
+  spotChanged = Date.now()
+  node.outerHTML = spots()
+  if (!automatic)
+    $('#homeSpots [data-act="spotStep:' + direction + '"]')?.focus({ preventScroll: true })
+}
+function tickSpots() {
+  if (route !== 'start' || document.hidden || !d.config.home?.banners.length) return
+  const banners = liveSpots()
+  if (visibleSpots !== banners.map((b) => b.id).join(',')) return render()
+  if (banners.length < 2 || !d.config.home.seconds || modal.open || (paused ?? reduced())) return
+  const node = $('#homeSpots')
+  if (
+    node?.querySelector('.spot:focus-within') ||
+    (node?.querySelector('.spot:hover') && matchMedia('(hover:hover)').matches)
+  )
+    return
+  if (Date.now() - spotChanged >= 1000 * d.config.home.seconds) changeSpot('next', true)
+}
 function home() {
-  const b = d.boosters.find((x) => s.packs[x.id]) || d.boosters.find((x) => available(d, x)),
+  const featured = spots()
+  const b =
+      d.boosters.find((x) => !x.suspended && s.packs[x.id]) || d.boosters.find((x) => available(d, x)),
     n = (b && s.packs[b.id]) || 0
   if (!b)
     return (
-      '<section class="hero empty"><div class="intro"><div class="eyebrow">' +
-      I('Sparkles', 18) +
-      ' Sammelalbum</div><h1>' +
-      h(d.config.title) +
-      '</h1><p>' +
-      (d.cards.length
-        ? 'Deine Sammlung ist bereit. Entdecke die erste Edition im Album.'
-        : 'Die erste Edition erscheint hier, sobald sie veröffentlicht ist.') +
-      '</p><div class="row">' +
-      (d.cards.length
-        ? B('go:album', 'Album ansehen', 'BookOpen', 'primary')
-        : B('refresh', 'Aktualisieren', 'RefreshCw', 'primary')) +
-      go('code', 'Code einlösen') +
-      '</div></div><img class="packs" alt="" src="' +
-      imageURL('shared/packs.dta') +
-      '"></section><div class="grid dashboard"><div class="panel stack">' +
+      (featured ||
+        '<section class="hero empty"><div class="intro"><div class="eyebrow">' +
+          I('Sparkles', 18) +
+          ' Sammelalbum</div><h1>' +
+          h(d.config.title) +
+          '</h1><p>' +
+          (visible().length
+            ? 'Deine Sammlung ist bereit. Entdecke die erste Edition im Album.'
+            : 'Die erste Edition erscheint hier, sobald sie veröffentlicht ist.') +
+          '</p><div class="row">' +
+          (visible().length
+            ? B('go:album', 'Album ansehen', 'BookOpen', 'primary')
+            : B('refresh', 'Aktualisieren', 'RefreshCw', 'primary')) +
+          go('code', 'Code einlösen') +
+          '</div></div><img class="packs" alt="" src="' +
+          imageURL('shared/packs.dta') +
+          '"></section>') +
+      '<div class="grid dashboard"><div class="panel stack">' +
       heading('Sammlung', 'BookOpen', go('album', 'Album')) +
       stats() +
       '</div><div class="panel stack">' +
@@ -229,44 +300,45 @@ function home() {
   const editions = b.editions.map((id) => item(d.editions, id)),
     latest = recent().slice(0, 6),
     unlocked = s.history
-      .filter((x) => x.type === 'upgrade')
+      .filter((x) => x.type === 'upgrade' && knownIds.has(x.card.cardId))
       .reverse()
       .slice(0, 3)
   return (
-    '<section class="hero" data-enter><div class="particles">' +
-    Array.from(
-      { length: 22 },
-      (_, i) =>
-        '<i style="left:' +
-        ((i * 73) % 100) +
-        '%;top:' +
-        ((i * 17) % 100) +
-        '%;animation-delay:-' +
-        i / 7 +
-        's"></i>',
-    ).join('') +
-    '</div><div class="intro"><div class="eyebrow">' +
-    I('Sparkles', 18) +
-    ' ' +
-    (b.special
-      ? 'Spezialbooster'
-      : editions.length === 1
-        ? 'Edition ' + String(editions[0].order + 1).padStart(2, '0')
-        : 'Booster') +
-    '</div><h1>' +
-    h(b.name) +
-    '</h1><p>' +
-    h(b.description) +
-    '</p>' +
-    timer(d, b) +
-    '<div class="row">' +
-    (n
-      ? B('open:' + b.id, 'Booster öffnen <span>' + n + '</span>', 'Layers', 'primary')
-      : B('go:booster', 'Booster auswählen', 'Layers', 'primary')) +
-    (n ? go('booster', 'Alle Booster') : '') +
-    '</div></div><img class="packs" alt="" src="' +
-    imageURL(b.artwork || 'shared/foil.dta') +
-    '"></section>' +
+    (featured ||
+      '<section class="hero" data-enter><div class="particles">' +
+        Array.from(
+          { length: 22 },
+          (_, i) =>
+            '<i style="left:' +
+            ((i * 73) % 100) +
+            '%;top:' +
+            ((i * 17) % 100) +
+            '%;animation-delay:-' +
+            i / 7 +
+            's"></i>',
+        ).join('') +
+        '</div><div class="intro"><div class="eyebrow">' +
+        I('Sparkles', 18) +
+        ' ' +
+        (b.special
+          ? 'Spezialbooster'
+          : editions.length === 1
+            ? 'Edition ' + String(editions[0].order + 1).padStart(2, '0')
+            : 'Booster') +
+        '</div><h1>' +
+        h(b.name) +
+        '</h1><p>' +
+        h(b.description) +
+        '</p>' +
+        timer(d, b) +
+        '<div class="row">' +
+        (n
+          ? B('open:' + b.id, 'Booster öffnen <span>' + n + '</span>', 'Layers', 'primary')
+          : B('go:booster', 'Booster auswählen', 'Layers', 'primary')) +
+        (n ? go('booster', 'Alle Booster') : '') +
+        '</div></div><img class="packs" alt="" src="' +
+        imageURL(b.artwork || 'shared/foil.dta') +
+        '"></section>') +
     (latest.length
       ? '<section>' +
         heading('Zuletzt entdeckt', 'Sparkles', go('album', 'Zum Album')) +
@@ -329,8 +401,18 @@ function shop() {
       .map((base) => {
         const b = effective(d, base),
           n = s.packs[b.id] || 0
+        if (b.suspended)
+          return (
+            '<article class="panel stack"><h2>' +
+            h(b.name) +
+            '</h2><p>' +
+            num(n) +
+            ' ungeöffnet · Pausiert, bis wieder passende Karten verfügbar sind.</p></article>'
+          )
         return (
-          '<article class="panel stack"><img alt="" src="' +
+          '<article class="panel stack" tabindex="-1" id="spotTarget-' +
+          h(b.id) +
+          '"><img alt="" src="' +
           imageURL(b.artwork || 'shared/foil.dta') +
           '"><h2>' +
           h(b.name) +
@@ -498,7 +580,9 @@ function album() {
     '">' +
     select(
       'edition',
-      d.editions.slice().sort((a, b) => a.order - b.order),
+      d.editions
+        .filter((e) => visible().some((c) => c.editionId === e.id))
+        .sort((a, b) => a.order - b.order),
       'Alle Editionen',
     ) +
     select(
@@ -511,6 +595,7 @@ function album() {
         'Duplikate',
         'Favoriten',
         'Tauschbar',
+        ...(visible().some((c) => c.status === 'archived') ? ['Legacy'] : []),
         'Upgrade möglich',
       ],
       'Alle Karten',
@@ -527,7 +612,7 @@ function album() {
     ) +
     select('mode', ['ODER'], 'UND') +
     '</div><div class="row">' +
-    d.categories
+    categoriesFor(d, visible())
       .map(
         (t) =>
           '<label><input type="checkbox" data-tag="' +
@@ -573,7 +658,10 @@ function filter() {
             : '') +
         '</small></div></div>'
       : '') + stats(base)
-  const tags = (c) => (s.seen[c.id] || d.config.hiddenTags ? c.categoryIds : [])
+  const tags = (c) =>
+    s.seen[c.id] || d.config.hiddenTags
+      ? c.categoryIds.filter((id) => !item(d.categories, id).archived)
+      : []
   const result = base.filter((c) => {
     const id = c.id,
       x = copies(s, id),
@@ -601,7 +689,8 @@ function filter() {
           Fehlend: !x.length,
           Duplikate: x.length > 1,
           Favoriten: x.some((y) => y.favorite),
-          Tauschbar: x.some(free),
+          Tauschbar: c.status === 'published' && x.some(free),
+          Legacy: c.status === 'archived',
           'Upgrade möglich': tiers.some((r) => upgradeOptions(x, r.id).length >= 5),
         }[f.state])
     )
@@ -639,7 +728,7 @@ function filter() {
       .join('') || '<p>Keine passenden Karten.</p>'
 }
 function details(id, instance) {
-  check(s.seen[id])
+  check(knownIds.has(id))
   const c = card(id),
     stack = copies(s, id),
     selected = stack.find((x) => x.instanceId === instance) || stack[0]
@@ -667,7 +756,7 @@ function details(id, instance) {
     .join('')
   show(
     `<div class="cols detail"><div>${face(d, c, selected?.variantId || c.minimum)}</div><div class="stack">
-   <h2>${h(c.name)}</h2><small>${numberLabel(c)} · ${h(item(d.editions, c.editionId).name)} · ${stack.length} im Besitz</small>
+   <h2>${h(c.name)} ${c.status === 'archived' ? '<span class="legacy">Legacy</span>' : ''}</h2><small>${numberLabel(c)} · ${h(item(d.editions, c.editionId).name)} · ${stack.length} im Besitz</small>
    ${c.description ? '<p>' + h(c.description) + '</p>' : ''}
    ${
      Object.keys(c.stats || {}).length
@@ -714,7 +803,9 @@ function eventPage() {
         const { rows, key } = eventReward(e),
           done = s.claimed[key]
         return (
-          '<div class="panel stack">' +
+          '<div class="panel stack" tabindex="-1" id="spotTarget-' +
+          h(e.id) +
+          '">' +
           (e.artwork ? '<img class="banner" src="' + imageURL(e.artwork) + '" alt="">' : '') +
           '<h2>' +
           h(e.name) +
@@ -754,12 +845,25 @@ function codes() {
     '</div>'
   )
 }
+const historyCards = (e) => (e.cards || [e.card]).filter((c) => c && knownIds.has(c.cardId))
+function discoveredTiers() {
+  if (knownIds.size === Object.keys(s.seen).length) return Object.keys(s.variants).length
+  const discovered = new Set(s.cards.map((c) => c.variantId))
+  for (const entry of s.history) {
+    for (const c of [...(entry.cards || []), ...(entry.inputs || []), entry.card])
+      if (c && knownIds.has(c.cardId)) discovered.add(c.variantId)
+  }
+  for (const t of Object.values(s.trades))
+    if (['committed', 'done'].includes(t.status))
+      for (const c of t.incoming) if (knownIds.has(c.cardId)) discovered.add(c.variantId)
+  return discovered.size
+}
 function profile() {
   const counts = {
     Karten: s.cards.length,
-    Entdeckt: Object.keys(s.seen).length,
+    Entdeckt: knownIds.size,
     Verschiedene: new Set(s.cards.map((x) => x.cardId)).size,
-    'Entdeckte Seltenheiten': Object.keys(s.variants).length,
+    'Entdeckte Seltenheiten': discoveredTiers(),
     'Booster geöffnet': count(s, 'open'),
     Getauscht: count(s, 'trade'),
     Verkauft: count(s, 'recycle'),
@@ -842,10 +946,9 @@ function profile() {
           (e.delta > 0 ? '+' : '') +
           (e.delta || '') +
           ' ' +
-          (e.cards?.length > 10
-            ? cardCount(e.cards.length)
-            : (e.cards || [e.card])
-                .filter(Boolean)
+          (historyCards(e).length > 10
+            ? cardCount(historyCards(e).length)
+            : historyCards(e)
                 .map((c) => name(c.cardId))
                 .join(', ')) +
           '</p>',
@@ -939,6 +1042,17 @@ async function refreshPlayer() {
 }
 async function click(act, el) {
   const [type, key, id] = act.split(':')
+  if (type === 'spotStep') return changeSpot(key)
+  if (type === 'spotLink') {
+    const b = liveSpots().find((b) => b.id === key)
+    if (!b) {
+      render()
+      return toast('Dieses Angebot ist beendet.')
+    }
+    location.hash =
+      b.link === 'album' ? 'album' : (b.link === 'boosters' ? 'booster' : 'events') + '/' + b.targetId
+    return
+  }
   if (type === 'go') {
     modal.close()
     location.hash = key
@@ -1096,18 +1210,26 @@ async function click(act, el) {
   }
 }
 function navigate() {
-  route = Object.hasOwn(routes, location.hash.slice(1)) ? location.hash.slice(1) : 'start'
+  const [page, target] = location.hash.slice(1).split('/')
+  route = Object.hasOwn(routes, page) ? page : 'start'
+  if (route === 'start') spotChanged = Date.now()
   modal.close()
   render()
   $('#content').classList.add('routeIn')
   scrollTo(0, 0)
+  if (target && ['booster', 'events'].includes(route)) {
+    const row = document.getElementById('spotTarget-' + target)
+    row?.focus({ preventScroll: true })
+    row?.scrollIntoView({ block: 'center' })
+  }
 }
 async function start() {
+  await guide()
   installSfx()
   hook(click)
   db = await openDB('player')
-  catalog = await load(db)
-  d = catalog.data
+  catalog = await load(db, true)
+  d = playable(catalog.data)
   s = await update(db, 'state', (current) => initialize(d, current, catalog.ranks))
   channel.onmessage = async () => {
     if (!busy) {
@@ -1152,10 +1274,12 @@ async function start() {
     { passive: false },
   )
   navigate()
-  const tick = () =>
+  const tick = () => {
+    tickSpots()
     tickTimers(d, () => {
       if (['start', 'booster'].includes(route)) render()
     })
+  }
   setInterval(tick, 1000)
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) tick()

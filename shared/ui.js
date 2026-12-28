@@ -120,6 +120,7 @@ export function face(d, c, variant, known = true, src = art) {
     <img alt="${esc(c.name)}" src="${src(c.artwork)}">
     ${r.id === 'holographic' ? '<div class="foil"></div>' : ''}
     ${frame(r.id)}
+    ${c.status === 'archived' ? '<span class="legacy">Legacy</span>' : ''}
     ${c.full ? '' : `<span class="cardname" style="font-size:${Math.min(9.3, 143 / Math.max(1, c.name.length))}cqw">${esc(c.name)}</span><span class="rarity">${r.name}</span>`}
   </div>`
 }

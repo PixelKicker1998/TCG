@@ -1,35 +1,41 @@
-// Fetch the whole track once from the offline shell. A blob avoids media range requests.
+import { soundtrack } from './shared/catalog.js'
 const track = document.createElement('audio')
 track.id = 'soundtrack'
 track.loop = true
-track.preload = 'auto'
+track.preload = 'none'
 document.body.append(track)
 let enabled = false,
-  loading
+  source = '',
+  interacted = false
 function play() {
-  if (!enabled || document.hidden || !track.paused) return
-  if (track.src)
-    track.play().catch(() => {}) // Browsers may require another gesture.
-  else if (!loading)
-    loading = fetch('soundtrack.mp3')
-      .then((r) => {
-        if (!r.ok) throw Error()
-        return r.arrayBuffer()
-      })
-      .then((bytes) => {
-        track.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }))
-        play()
-      })
-      .catch(() => {
-        loading = null
-      })
+  if (!enabled || document.hidden || !track.paused || !navigator.onLine) return
+  if (track.src !== source) track.src = source
+  if (!interacted) return
+  track.play().catch(() => {})
 }
-export function music(settings) {
-  enabled = !settings.musicOff
+export function music(settings, config) {
+  const { tracks, active } = soundtrack(config)
+  const path = tracks.find((t) => t.id === active)?.path
+  const next = path ? new URL(path, location.href).href : ''
+  enabled = !!next && !settings.musicOff
   track.volume = (settings.volume ?? 32) / 100
+  if ((!enabled || next !== source) && track.hasAttribute('src')) {
+    track.pause()
+    track.removeAttribute('src')
+    track.load()
+  }
+  source = next
   if (enabled) play()
-  else track.pause()
 }
-for (const event of ['pointerdown', 'click', 'keydown', 'touchend', 'pageshow'])
-  addEventListener(event, play, { passive: true })
+addEventListener('online', () => {
+  if (enabled && track.error) track.load()
+  play()
+})
+function unlock() {
+  interacted = true
+  play()
+}
+for (const event of ['pointerdown', 'click', 'keydown', 'touchend'])
+  addEventListener(event, unlock, { passive: true })
+addEventListener('pageshow', play)
 document.addEventListener('visibilitychange', () => (document.hidden ? track.pause() : play()))

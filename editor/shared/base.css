@@ -689,3 +689,162 @@ dialog[open] {
     filter: brightness(0.92);
   }
 }
+
+/* The studio preview and the player use the same container breakpoints. */
+.spotCanvas {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+}
+.spot {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 3%;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(25px, 4cqw, 52px) 5%;
+  min-height: clamp(304px, 32cqw, 400px);
+  background: #10182b;
+  border: 1px solid #625533;
+  border-radius: 20px;
+  animation: glide 0.4s ease-out;
+}
+.spot .spotBg,
+.spot:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.spot:before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 11, 24, 0.94),
+    rgba(7, 14, 30, 0.76) 42%,
+    rgba(7, 14, 30, 0.06) 96%
+  );
+}
+.spotCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.spotCopy :is(h1, h3) {
+  font:
+    500 clamp(31px, 5.1cqw, 68px) / 1.07 Georgia,
+    serif;
+  text-wrap: balance;
+  letter-spacing: -0.035em;
+  color: #fff4db;
+}
+.spotCopy p {
+  font-size: clamp(15px, 1.65cqw, 19px);
+  color: #e2e7f2;
+  white-space: pre-line;
+}
+.spotCopy button {
+  max-width: 100%;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.spotCopy .saleTimer {
+  align-self: flex-start;
+}
+.spotSub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.spotArt {
+  width: 100%;
+  height: clamp(216px, 25cqw, 310px);
+  object-fit: contain;
+  filter: drop-shadow(0 14px 15px #0509219a);
+}
+@container (max-width:570px) {
+  .spot {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 15px;
+    justify-content: center;
+    padding: 24px 6% 27px;
+  }
+  .spot:before {
+    background: linear-gradient(0deg, #070e1ff7 0%, #070e1fcc 48%, #070e1f12);
+  }
+  .spot.solo {
+    justify-content: flex-start;
+    padding-top: 115px;
+  }
+  .spot.solo:before {
+    background: linear-gradient(0deg, #070e1fff, #070e1fca 62%, #070e1f12);
+  }
+  .spotCopy,
+  .spotCopy .saleTimer {
+    text-align: center;
+    align-items: center;
+    align-self: center;
+    gap: 11px;
+  }
+  .spotArt {
+    height: clamp(148px, 50cqw, 230px);
+  }
+  .spotCopy :is(h1, h3) {
+    font-size: clamp(28px, 8cqw, 40px);
+  }
+}
+
+.saleTimer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  align-self: center;
+  color: #ffda8b;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor .spot {
+  animation: none;
+}
+.spotSub .icon {
+  flex-shrink: 0;
+}
+
+.legacy {
+  display: inline-block;
+  background: linear-gradient(115deg, #c98941, #ffeba6 55%, #e0ad5a);
+  border: 1px solid #ffefbf;
+  color: #291807;
+  letter-spacing: 0.09em;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-radius: 3px;
+  padding: 0.18em 0.6em;
+  font-size: 0.72rem;
+}
+.card .legacy {
+  position: absolute;
+  z-index: 6;
+  top: 10%;
+  left: 6%;
+  font-size: 6cqw;
+  box-shadow: 0 3px 8px #0007;
+}

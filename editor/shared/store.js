@@ -1,3 +1,4 @@
+import { checkContinuity } from './catalog.js'
 import { normalize, legacyRanks } from './tiers.js'
 import { theme, prepareImage, imageURL } from './images.js'
 import { keys, check, validate, hash, assets } from './rules.js'
@@ -90,16 +91,23 @@ export async function readCatalog(read, last) {
   )
   const ranks = last?.ranks || legacyRanks(last?.data || data)
   validate(normalize(data))
-  if (last)
-    for (const k of ['cards', 'boosters'])
-      for (const x of last.data[k])
-        check(
-          data[k].some((y) => y.id === x.id),
-          'Dauerhafte ID fehlt: ' + x.id,
-        )
+  if (last) checkContinuity(last.data, data)
   return { data, ranks, version: m.contentVersion }
 }
-export async function load(db) {
+export async function load(db, player = false) {
+  const state = player ? await update(db, 'state') : undefined
+  const pending = Object.values(state?.trades || {}).filter((x) =>
+    ['prepared', 'committed'].includes(x.status),
+  )
+  const owned = new Set(
+    [...(state?.cards || []), ...pending.flatMap((t) => t.incoming)].map((c) => c.cardId),
+  )
+  const artwork = (data) =>
+    assets(
+      player
+        ? { ...data, cards: data.cards.filter((c) => c.status === 'published' || owned.has(c.id)) }
+        : data,
+    )
   const old = await update(db, 'catalog')
   if (old) {
     old.ranks ??= legacyRanks(old.data)
@@ -135,16 +143,27 @@ export async function load(db) {
   await images([...theme])
   try {
     const next = await readCatalog(async (p) => (await get(p)).text(), old)
-    await images(assets(next.data))
+    if (next !== old && old) {
+      if (pending.length)
+        check(
+          !pending.some((t) =>
+            [...t.incoming, ...state.cards.filter((c) => t.out.includes(c.instanceId))].some(
+              (c) => !next.data.cards.some((x) => x.id === c.cardId),
+            ),
+          ),
+          'Offenen Tausch zuerst abschließen.',
+        )
+    }
+    await images(artwork(next.data))
     if (next === old) return next
     const result = await update(db, 'catalog', (current) =>
       current?.version > next.version ? current : next,
     )
-    if (result.version !== next.version) await images(assets(result.data))
+    if (result.version !== next.version) await images(artwork(result.data))
     return result
   } catch (e) {
     if (!old) throw e
-    await images(assets(old.data))
+    await images(artwork(old.data))
     return { ...old, warning: e.message }
   }
 }

@@ -30,7 +30,13 @@ export function connectPickers(root, d, src, onSelect) {
     const k = el.dataset.finder,
       catalog = k === 'catalog',
       single = k === 'cardId'
-    const cards = d.cards.filter((c) => !el.hasAttribute('data-regular') || c.minimum !== 'holographic')
+    const cards = d.cards.filter(
+      (c) =>
+        (!el.hasAttribute('data-regular') || c.minimum !== 'holographic') &&
+        (catalog ||
+          c.status !== 'archived' ||
+          [...el.querySelectorAll('[data-many],[data-part=cardId]')].some((x) => x.value === c.id)),
+    )
     const byId = new Map(cards.map((c) => [c.id, c]))
     const query = el.querySelector('input[type=search]'),
       result = el.querySelector('.findResults')
@@ -83,7 +89,7 @@ export function connectPickers(root, d, src, onSelect) {
     <div class="facets">${entries.map((x) => `<div class="facet"><label><input type="checkbox" value="${h(x.id)}" ${enabled.has(x.id) ? 'checked' : ''}>${h(x.name)}</label>${button('only', 'Nur', 'data-id="' + h(x.id) + '" aria-label="Nur ' + h(x.name) + ' anzeigen"')}</div>`).join('')}</div>`
     }
     function tile(c) {
-      return `<img loading="lazy" data-thumb="${h(c.id)}" alt=""><span><b>${h(c.name)}</b><small>${numberLabel(c)} · ${h(sets.get(c.editionId))}</small></span>`
+      return `<img loading="lazy" data-thumb="${h(c.id)}" alt=""><span><b>${h(c.name)}</b><small>${numberLabel(c)} · ${h(sets.get(c.editionId))}${c.status === 'archived' ? ' · Legacy (pausiert)' : ''}</small></span>`
     }
     function paint(reset = true) {
       const q = fold(query.value)

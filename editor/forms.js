@@ -5,8 +5,10 @@ import { icon, options, esc as h, btn as B, field, opt } from './shared/ui.js'
 import { uid, range } from './shared/rules.js'
 export const sections = {
   dashboard: ['Übersicht', 'House'],
+  home: ['Startseite', 'Sparkles'],
   cards: ['Karten', 'Layers'],
   media: ['Medien', 'Images'],
+  music: ['Musik', 'Music'],
   editions: ['Editionen', 'Library'],
   boosters: ['Booster', 'Package'],
   categories: ['Kategorien', 'List'],
@@ -178,7 +180,8 @@ const hints = {
   id: 'Verknüpft Inhalte dauerhaft. Nach dem Anlegen bleibt die ID unverändert.',
   name: 'Dieser Name erscheint im Spiel.',
   description: 'Kurzer Text für die Detailansicht.',
-  status: 'Entwürfe bleiben im Studio. Archivierte Karten bleiben in vorhandenen Sammlungen.',
+  status:
+    'Entwürfe bleiben im Studio. Archivierte Karten sind nur für Besitzer als Legacy sichtbar. Ziehungen, Tausch und Belohnungen für diese Karte pausieren.',
   editionId: 'Bestimmt das Album, in dem das Motiv erscheint.',
   collectionOrder: 'Nummer und Reihenfolge im Album.',
   artwork: 'Bild aus der Galerie wählen oder eine neue Datei importieren.',
@@ -198,7 +201,7 @@ const hints = {
     'Zusätzlich zur Kartenanzahl als Geldkarte aufdecken und direkt gutschreiben. 0 schaltet den Bonus aus.',
   color: 'Kennfarbe für diese Gruppe.',
   order: 'Kleinere Zahlen erscheinen zuerst.',
-  archived: 'Markiert die Gruppe als archiviert und erhält ihre ID.',
+  archived: 'Blendet die Kategorie im Spiel aus. Die Karten behalten ihren eigenen Status.',
   start: 'Ab dieser Ortszeit verfügbar. Leer lassen für sofortigen Start.',
   end: 'Ab dieser Ortszeit beendet. Leer lassen für ein offenes Ende.',
   rewards: 'Pro Zeile eine Belohnung mit Menge angeben. Bei Karten eine zulässige Stufe wählen.',

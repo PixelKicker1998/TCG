@@ -787,3 +787,133 @@ button.danger {
 .parts .rewardCount input[type='number'] {
   flex: none;
 }
+
+.bannerList {
+  border-top: 1px solid var(--border);
+}
+.bannerLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.bannerLine .row {
+  gap: 4px;
+}
+.bannerLine .row button {
+  min-width: 44px;
+  padding-inline: 10px;
+}
+.bannerLine .up svg {
+  transform: rotate(180deg);
+}
+.bannerLine.selected {
+  background: #192238;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.bannerLabel {
+  flex: 1 1 270px;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.bannerLabel img {
+  height: 60px;
+  width: 78px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.bannerLabel small {
+  display: block;
+  font-weight: 400;
+  margin-top: 5px;
+}
+#interval {
+  width: auto;
+}
+label:has(> #interval) {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+dialog.bannerDialog {
+  width: min(1360px, 96vw);
+}
+.bannerLayout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.75fr) minmax(0, 1.25fr);
+  gap: 30px;
+}
+.bannerLayout hr {
+  background: var(--border);
+}
+.bannerLayout .choice {
+  min-height: 44px;
+}
+.bannerLayout .choice img {
+  object-fit: contain;
+}
+.bannerPreview {
+  position: sticky;
+  top: 10px;
+  align-self: start;
+  max-height: 68dvh;
+  overflow: auto;
+}
+#spotPreview.phoneSize {
+  width: min(100%, 360px);
+  margin: auto;
+}
+.bannerDialog [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.bannerDialog .imagefield {
+  gap: 9px;
+}
+.bannerDialog .imagefield details {
+  background: #0b1220;
+  padding: 12px;
+}
+.bannerDialog .imagefield input {
+  max-width: 100%;
+}
+.bannerDialog .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+@media (max-width: 930px) {
+  .bannerLayout {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 22px;
+  }
+  .bannerPreview {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+  .bannerLine .row {
+    flex-wrap: wrap;
+  }
+}
+.tracks small {
+  overflow-wrap: anywhere;
+}
+.tracks article > div {
+  min-width: 0;
+}
+.tracks article .gold {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+}

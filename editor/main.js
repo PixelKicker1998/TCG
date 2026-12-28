@@ -1,3 +1,4 @@
+import { homeStudio, previewBanner, bannerAction } from './banners.js'
 import { cardPicker, connectPickers } from './card-picker.js'
 import { formats, artPrompt, projectPrompt } from './artwork.js'
 import { opening } from './shared/opening.js'
@@ -17,6 +18,7 @@ export function download(name, data, type = 'application/json') {
 
 import {
   check,
+  hash,
   uid,
   validate,
   published,
@@ -48,6 +50,8 @@ import {
   face,
   fail,
 } from './shared/ui.js'
+import { checkContinuity, reconcile, removeEntry, soundtrack } from './shared/catalog.js'
+import { musicPage, trackAction } from './music.js'
 import { sections, form, read, line, lineVisibility, blank } from './forms.js'
 import { upload, crop, dataUrl } from './media.js'
 import { tiers, tier, normalize } from './shared/tiers.js'
@@ -104,13 +108,15 @@ const codeName = (x) => state.codeNames?.[x.codeHash] || ''
 const label = (k, x) => (k === 'codes' ? codeName(x) || state.plain[x.id] || x.id : x.name)
 const bindCards = (root) => connectPickers(root, d, src, (row) => lineVisibility(row, d, src))
 const enabled = (x) =>
-  x.archived || x.status === 'archived'
-    ? 'Archiviert'
-    : x.status === 'draft'
-      ? 'Entwurf'
-      : x.enabled === false
-        ? 'Pausiert'
-        : 'Aktiv'
+  x.suspended
+    ? 'Pausiert · Ziehpool prüfen'
+    : x.archived || x.status === 'archived'
+      ? 'Archiviert'
+      : x.status === 'draft'
+        ? 'Entwurf'
+        : x.enabled === false
+          ? 'Pausiert'
+          : 'Aktiv'
 async function save(message = 'Lokal gespeichert') {
   check(!busy, 'Speichervorgang läuft.')
   busy = true
@@ -141,16 +147,30 @@ function render() {
     '</nav></aside><main id="content" class="stack"><div class="spread"><h1>' +
     title +
     '</h1><div class="row">' +
-    (list
-      ? B('new', 'Neu anlegen', 'Plus', 'primary')
-      : B('validate', 'Katalog prüfen', 'ShieldCheck')) +
+    (section === 'home'
+      ? d.config.home?.banners?.length
+        ? B('spot:new', 'Banner erstellen', 'Plus', 'primary')
+        : ''
+      : list
+        ? B('new', 'Neu anlegen', 'Plus', 'primary')
+        : B('validate', 'Katalog prüfen', 'ShieldCheck')) +
     '</div></div>' +
     (list
       ? catalogList()
-      : { dashboard, media: library, github: publishing, backup, config: settings, economy: settings }[
-          section
-        ]()) +
+      : {
+          dashboard,
+          home: () => homeStudio(d, src),
+          media: library,
+          music: () => musicPage(d.config),
+          github: publishing,
+          backup,
+          config: settings,
+          economy: settings,
+        }[section]()) +
     '</main>'
+  if (section === 'home' && $('#interval'))
+    $('#interval').onchange = (e) =>
+      click('spot:interval:' + e.target.value, e.target).catch((e) => toast(e.message))
   if (section === 'cards') bindCards($('#content'))
   else if (list)
     $('#search').oninput = (e) => {
@@ -343,7 +363,7 @@ function catalogList() {
                 (x.bonus ? ' · +' + num(x.bonus) + ' ' + h(d.economy.name) : '')
               : '') +
           '</small></div></div><div class="row">' +
-          (k === 'boosters'
+          (k === 'boosters' && !x.suspended
             ? B('watch:' + x.id, 'Vorschau', 'Eye') +
               B('simulate:' + x.id, 'Simulieren', 'FlaskConical')
             : '') +
@@ -352,7 +372,19 @@ function catalogList() {
             ? B('copy:' + x.id, '', 'Copy', '', 'aria-label="Code kopieren"')
             : '') +
           B('edit:' + k + ':' + x.id, 'Bearbeiten', 'Pencil') +
-          (k === 'codes' ? B('deleteCode:' + x.id, 'Löschen', 'Trash2', 'danger') : '') +
+          (['cards', 'categories'].includes(k)
+            ? B(
+                'archive:' + k + ':' + x.id,
+                x.archived || x.status === 'archived' ? 'Wiederherstellen' : 'Archivieren',
+                'Archive',
+              )
+            : '') +
+          B(
+            k === 'codes' ? 'deleteCode:' + x.id : 'delete:' + k + ':' + x.id,
+            'Löschen',
+            'Trash2',
+            'danger',
+          ) +
           '</div></article>'
         )
       })
@@ -465,6 +497,7 @@ function editor(k, id, duplicate = false, seed = {}) {
   galleries()
 }
 function preview() {
+  if ($('#homeForm')) return previewBanner(d, src)
   if (!$('#preview')) return
   const x = read('cards', edit.x, $('#form'))
   const allowed = range(x)
@@ -557,6 +590,19 @@ async function submit() {
     if (fresh) next[k].push(obj)
     else next[k][next[k].findIndex((y) => y.id === obj.id)] = obj
   }
+  if (k === 'boosters') delete obj.suspended
+  if (k === 'cards' || k === 'bulk') {
+    const paused = reconcile(next, d)
+    if (
+      paused.length &&
+      !confirm(
+        'Diese Booster werden pausiert, bis der Ziehpool wieder gültig ist · ' +
+          paused.join(', ') +
+          '. Fortfahren?',
+      )
+    )
+      return
+  }
   validate(next)
   state.data = next
   state.plain = plain
@@ -609,6 +655,9 @@ function library() {
           (state.media[p] ? Math.round((state.media[p].length * 0.75) / 1024) + ' KB' : '') +
           '</small>' +
           B('crop:' + p, 'Zuschneiden', 'Pencil') +
+          (state.media[p] && !starter.includes(p)
+            ? B('deleteImage:' + p, 'Löschen', 'Trash2', 'danger')
+            : '') +
           '</div>',
       )
       .join('') +
@@ -626,14 +675,21 @@ async function addFiles(files) {
 document.addEventListener('change', async (e) => {
   const key = e.target.dataset.upload
   if (!key) return
+  const saveButton = modal.open && modal.querySelector('[data-act="spot:save"]')
+  if (saveButton) saveButton.disabled = true
   try {
+    const select = e.target.closest('.imagefield')?.querySelector('select')
+    if (!select || !e.target.files?.length) return
     const [row] = await upload(e.target.files, 1600, state.media)
-    const select = $('[name="' + key + '"]')
-    select.innerHTML = options(media(), row.path, 'Kein Bild')
+    if (!select.isConnected) return
+    for (const field of document.querySelectorAll('.imagefield select'))
+      field.innerHTML = options(media(), field === select ? row.path : field.value, 'Kein Bild')
     galleries()
     preview()
   } catch (e) {
     alert(e.message)
+  } finally {
+    if (saveButton) saveButton.disabled = false
   }
 })
 function simulation(id) {
@@ -687,7 +743,7 @@ function simulate(id) {
 }
 function backup() {
   return (
-    '<div class="panel stack"><p>Private Sicherung mit lokalen Klartextcodes und importierten Bildern. Bewahre sie außerhalb deines öffentlichen Repositorys auf.</p>' +
+    '<div class="panel stack"><p>Private Sicherung mit lokalen Klartextcodes, importierten Bildern und lokal hinzugefügter Musik. Für bereits im Repository vorhandene Musik enthält sie unter Umständen nur den Pfad. Bewahre sie außerhalb deines öffentlichen Repositorys auf.</p>' +
     B('export', 'Studio sichern', 'Download', 'primary') +
     field('Sicherung importieren', '<input type="file" id="import" accept=".json">') +
     '</div>'
@@ -701,6 +757,19 @@ async function restore(e) {
       'Ungültige Studio-Sicherung',
     )
     validate(normalize(x.data))
+    if (x.audio !== undefined) {
+      check(x.audio?.constructor === Object, 'Ungültige Musikdaten.')
+      for (const [path, content] of Object.entries(x.audio)) {
+        check(
+          typeof content === 'string' &&
+            content.length <= 33333336 &&
+            /^[a-zA-Z0-9+/]+=*$/.test(content) &&
+            /^music\/[a-f0-9]{32}\.(mp3|m4a|ogg|aac|flac|opus)$/.test(path) &&
+            path.startsWith('music/' + (await hash(content)).slice(0, 32) + '.'),
+          'Ungültige Musikdatei.',
+        )
+      }
+    }
     const codeNames = {}
     for (const c of x.data.codes) {
       const name = x.codeNames?.[c.codeHash]
@@ -724,7 +793,14 @@ async function restore(e) {
     }
     if (confirm('Lokalen Entwurf, Medien und Codeliste ersetzen?')) {
       base = null
-      state = { ...state, data: x.data, media: x.media, plain: x.plain, codeNames }
+      state = {
+        ...state,
+        data: x.data,
+        media: x.media,
+        audio: x.audio || {},
+        plain: x.plain,
+        codeNames,
+      }
       await save()
     }
   } catch (e) {
@@ -817,9 +893,12 @@ async function review() {
     data = published(d),
     message = $('#message').value.trim()
   check(message, 'Commit-Nachricht fehlt.')
-  for (const k of ['cards', 'boosters']) for (const x of remote[k]) item(data[k], x.id)
+  checkContinuity(remote, data)
   const changed = Object.keys(data).filter((k) => JSON.stringify(data[k]) !== JSON.stringify(remote[k]))
-  let summary = ''
+  let summary =
+    JSON.stringify(data.config.home) !== JSON.stringify(remote.config.home)
+      ? '<p>Startseite · ' + (data.config.home?.banners.length || 0) + ' Banner</p>'
+      : ''
   for (const k of changed) {
     const group = data[k]
     if (!Array.isArray(group)) continue
@@ -845,7 +924,23 @@ async function review() {
     img.src = src(p)
     await img.decode()
   }
-  plan = { base, data, message, version: remoteVersion + 1, media: { ...state.media } }
+  if (JSON.stringify(data.config.music) !== JSON.stringify(remote.config.music)) {
+    const music = soundtrack(data.config)
+    summary +=
+      '<p>Musik · ' +
+      music.tracks.length +
+      ' Titel · ' +
+      h(music.tracks.find((x) => x.id === music.active)?.name || 'Aus') +
+      '</p>'
+  }
+  plan = {
+    base,
+    data,
+    message,
+    audio: state.audio,
+    version: remoteVersion + 1,
+    media: { ...state.media },
+  }
   for (const p of files)
     if (!plan.media[p]) plan.media[p] = await dataUrl(await (await fetch(imageURL(p))).blob())
   show(
@@ -872,6 +967,97 @@ async function review() {
 }
 async function click(act, el) {
   const [a, k, id] = act.split(':')
+  if (a === 'track') return trackAction(k, id, state, save, el)
+  if (a === 'deleteImage') {
+    check(!assets(d).includes(k), 'Dieses Bild wird noch verwendet. Entferne zuerst die Verknüpfungen.')
+    if (
+      !confirm(
+        'Bild aus der lokalen Mediathek löschen? Bereits veröffentlichte Dateien bleiben im Repository.',
+      )
+    )
+      return
+    delete state.media[k]
+    return save('Bild gelöscht')
+  }
+  if (a === 'archive') {
+    const next = structuredClone(d),
+      row = item(next[k], id)
+    const restoring = row.archived || row.status === 'archived'
+    if (k === 'categories') row.archived = !restoring
+    else if (restoring) {
+      row.status = row.previousStatus === 'draft' ? 'draft' : 'published'
+      delete row.previousStatus
+    } else {
+      row.previousStatus = row.status
+      row.status = 'archived'
+    }
+    const paused = reconcile(next, d)
+    validate(next)
+    if (
+      !restoring &&
+      !confirm(
+        row.name +
+          ' archivieren? ' +
+          (k === 'categories'
+            ? 'Die Kategorie verschwindet aus den Filtern. Karten bleiben einzeln verfügbar.'
+            : 'Nur Besitzer sehen diese Karte als Legacy. Ziehungen, neue Tauschangebote und Belohnungen für sie pausieren.') +
+          (paused.length ? ' Pausierte Booster · ' + paused.join(', ') : ''),
+      )
+    )
+      return
+    state.data = next
+    selected.clear()
+    return save(restoring ? 'Wiederhergestellt' : 'Archiviert')
+  }
+  if (a === 'delete' || a === 'confirmDelete') {
+    const next = structuredClone(d),
+      row = item(d[k], id)
+    const changed = removeEntry(next, k, id)
+    validate(next)
+    if (a === 'delete')
+      return show(
+        '<div class="stack"><h2>' +
+          h(row.name) +
+          ' löschen?</h2><p>Beim Veröffentlichen verschwindet dieser Eintrag aus dem Spiel. Zugehörige Verknüpfungen und Belohnungen werden entfernt.</p>' +
+          (['cards', 'boosters'].includes(k)
+            ? '<p>Auch vorhandene Exemplare werden aus dem spielbaren Bestand genommen. ' +
+              (k === 'cards'
+                ? 'Mit „Archivieren“ bleiben sie für Besitzer sichtbar.'
+                : 'Deaktiviere den Verkauf, um gekaufte Packungen zu erhalten.') +
+              '</p>'
+            : '') +
+          (changed.length
+            ? '<p class="gold">Geändert oder pausiert · ' + h(changed.join(', ')) + '</p>'
+            : '') +
+          '<div class="row">' +
+          B('close', 'Abbrechen') +
+          B('confirmDelete:' + k + ':' + id, 'Löschen', 'Trash2', 'danger') +
+          '</div></div>',
+      )
+    selected.clear()
+    state.data = next
+    return save('Lokal gelöscht')
+  }
+  if (a === 'spot')
+    return bannerAction(
+      k,
+      id,
+      {
+        d,
+        src,
+        media,
+        galleries,
+        render,
+        store: async (home) => {
+          check(!busy, 'Speichervorgang läuft.')
+          const next = { ...d, config: { ...d.config, home } }
+          validate(next)
+          state.data = next
+          await save()
+        },
+      },
+      el,
+    )
   if (a === 'format') {
     artKind = k
     return renderPrompt()
@@ -917,7 +1103,9 @@ async function click(act, el) {
     return
   }
   if (a === 'watch') {
-    const pack = k ? item(d.boosters, k) : d.boosters[0] || { name: d.config.title, size: 5 }
+    const pack = k
+      ? item(d.boosters, k)
+      : d.boosters.find((b) => !b.suspended) || { name: d.config.title, size: 5 }
     return opening(
       pack,
       pack.size + Number(!!pack.bonus),
@@ -1068,6 +1256,7 @@ async function click(act, el) {
       schema: 1,
       data: d,
       media: state.media,
+      audio: state.audio || {},
       plain: state.plain,
       codeNames: state.codeNames || {},
     })
@@ -1125,6 +1314,16 @@ async function click(act, el) {
           })
       }
     }
+    for (const group of ['cards', 'boosters']) {
+      old.data.config.removed ??= {}
+      old.data.config.removed[group] = [
+        ...new Set([
+          ...(old.data.config.removed[group] || []),
+          ...(remote.config.removed?.[group] || []),
+        ]),
+      ].filter((id) => !old.data[group].some((x) => x.id === id))
+    }
+    reconcile(old.data, remote)
     validate(old.data)
     Object.assign(state.media, old.media)
     state.data = old.data

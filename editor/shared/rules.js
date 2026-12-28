@@ -19,7 +19,10 @@ export const assets = (d) => [
   ...new Set(
     lists
       .flatMap((k) => d[k].flatMap((x) => [x.artwork, x.silhouette]))
-      .concat(d.economy.artwork)
+      .concat(
+        d.economy.artwork,
+        (d.config.home?.banners || []).flatMap((b) => [b.background, b.artwork]),
+      )
       .filter(Boolean),
   ),
 ]
@@ -86,7 +89,10 @@ export function draw({ b, eligible, fixed, odds, holo }, owned = [], rng = rando
   function choose(pool) {
     let opts = b.duplicates ? pool : pool.filter((c) => !selected.includes(c))
     if (b.protection) {
-      const fresh = opts.filter((x) => !owned.includes(x.id) && !selected.includes(x))
+      const fresh = opts.filter(
+        (x) =>
+          !(owned instanceof Set ? owned.has(x.id) : owned.includes(x.id)) && !selected.includes(x),
+      )
       if (fresh.length) opts = fresh
     }
     return opts[Math.floor(rng() * opts.length)]
@@ -107,12 +113,58 @@ export function draw({ b, eligible, fixed, odds, holo }, owned = [], rng = rando
 }
 export function validate(d) {
   const warnings = []
-  for (const k of lists) {
+  for (const k of ['cards', 'boosters']) {
+    const ids = d.config.removed?.[k] ?? []
     check(
-      Array.isArray(d[k]) && new Set(d[k].map((x) => x.id)).size === d[k].length,
+      Array.isArray(ids) &&
+        ids.every(
+          (id) =>
+            typeof id === 'string' &&
+            /^[\w-]{1,80}$/.test(id) &&
+            !(id in Object.prototype) &&
+            !d[k].some((x) => x.id === id),
+        ),
+      'Gelöschte ID ist reserviert · ' + k,
+    )
+  }
+  const music = d.config.music
+  if (music !== undefined) {
+    check(
+      Array.isArray(music?.tracks) &&
+        new Set(music.tracks.map((t) => t.id)).size === music.tracks.length,
+      'Musiktitel prüfen.',
+    )
+    for (const t of music.tracks) {
+      check(
+        typeof t.name === 'string' &&
+          t.name.trim() &&
+          typeof t.id === 'string' &&
+          /^[\w-]{1,80}$/.test(t.id),
+        'Name oder ID des Titels prüfen.',
+      )
+      check(
+        typeof t.path === 'string' &&
+          /^(?:[\w-]+\/)*[\w-][\w .-]*\.(?:mp3|m4a|ogg|aac|opus|flac)$/i.test(t.path),
+        'Bitte einen relativen Musikpfad verwenden, z. B. music/mein-titel.mp3.',
+      )
+    }
+    check(
+      music.active === '' || music.tracks.some((t) => t.id === music.active),
+      'Aktiver Musiktitel fehlt.',
+    )
+  }
+  const home = d.config.home
+  if (home !== undefined) {
+    check(home && Array.isArray(home.banners), 'Startseite prüfen.')
+    if (home.seconds !== 0) number(home.seconds, 4, 60)
+  }
+  for (const k of [...lists, 'banners']) {
+    const rows = k === 'banners' ? home?.banners || [] : d[k]
+    check(
+      Array.isArray(rows) && new Set(rows.map((x) => x.id)).size === rows.length,
       'Doppelte ID oder ungültiger Katalog: ' + k,
     )
-    for (const x of d[k]) {
+    for (const x of rows) {
       check(
         typeof x.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(x.id) && !(x.id in Object.prototype),
         'Ungültige ID: ' + x.id,
@@ -136,6 +188,26 @@ export function validate(d) {
         }
       if (x.color) check(/^#[a-f0-9]{6}$/i.test(x.color), 'Farbe prüfen')
     }
+  }
+  for (const b of home?.banners || []) {
+    check(
+      typeof b.enabled === 'boolean' && ['none', 'booster', 'image'].includes(b.visual),
+      'Bannerbild prüfen.',
+    )
+    check(['none', 'boosters', 'events', 'album'].includes(b.link), 'Bannerziel prüfen.')
+    for (const key of ['subtitle', 'description', 'button', 'background', 'artwork'])
+      check(typeof (b[key] ?? '') === 'string', 'Bannerfeld prüfen.')
+    if (b.visual === 'image') check(b.artwork, 'Bitte ein Motiv auswählen oder „Ohne Motiv“ wählen.')
+    if (b.visual === 'booster')
+      check(
+        d.boosters.some((row) => row.id === b.boosterId),
+        'Bitte den abgebildeten Booster wählen.',
+      )
+    if (['boosters', 'events'].includes(b.link))
+      check(
+        d[b.link].some((row) => row.id === b.targetId),
+        'Bitte ein Ziel für den Banner wählen.',
+      )
   }
   for (const p of assets(d)) check(validPath(p), 'Ungültiger Bildpfad: ' + p)
   const refs = (k, a) => {
@@ -168,13 +240,18 @@ export function validate(d) {
     refs('categories', b.tags)
     refs('editions', b.editions)
     if (b.event) item(d.events, b.event)
-    prepare(d, b)
+    if (b.suspended) {
+      check(['archive', 'review'].includes(b.suspended))
+      warnings.push('Booster pausiert · ' + b.name)
+    } else prepare(d, b)
   }
   const rewards = (rows, code = false) => {
     for (const r of rows) {
       check(['currency', 'card', 'booster'].includes(r.type), 'Belohnung prüfen')
       number(r.quantity, 1, r.type === 'currency' ? 1e8 : 1000)
       if (r.type === 'card') {
+        if (item(d.cards, r.cardId).status === 'archived')
+          warnings.push('Legacy-Belohnung pausiert · ' + item(d.cards, r.cardId).name)
         check(
           range(item(d.cards, r.cardId)).some((t) => t.id === r.variantId),
           'Belohnung liegt außerhalb der Seltenheiten dieser Karte.',
@@ -227,7 +304,7 @@ export function validate(d) {
       typeof x.duplicates === 'boolean' && typeof x.protection === 'boolean',
       'Duplikatregeln fehlen: ' + x.id,
     )
-  for (const x of d.codes) check(x.rewards.length, 'Gutschein ohne Belohnung: ' + x.id)
+  for (const x of d.codes) check(!x.enabled || x.rewards.length, 'Gutschein ohne Belohnung: ' + x.id)
   const p = d.config.peer
   check(
     p &&

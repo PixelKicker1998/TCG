@@ -69,7 +69,7 @@ export function github(cfg, token, request = fetch) {
     }
     return { ...catalog, media }
   }
-  async function publish({ base, data, media, version, message }) {
+  async function publish({ base, data, media, audio = {}, version, message }) {
     const safe = published(data)
     check((await head()) === base, conflict)
     const { root, files } = await treeAt(base)
@@ -86,6 +86,19 @@ export function github(cfg, token, request = fetch) {
       check(validPath(p) && src?.startsWith('data:image/'), 'Bild fehlt: ' + p)
       const { sha } = await call('/git/blobs', { encoding: 'base64', content: btoa(encodeImage(src)) })
       tree.push({ path: prefix + p, mode: '100644', type: 'blob', sha })
+    }
+    for (const { path: p } of safe.config.music?.tracks || []) {
+      if (files.has(p)) continue
+      const content = audio[p]
+      check(
+        typeof content === 'string' && content.length > 0 && /^[a-zA-Z0-9+/]+=*$/.test(content),
+        'Musik fehlt im Player-Repository · ' +
+          p +
+          ' · Datei im Studio auswählen oder vorher hochladen.',
+      )
+      const { sha } = await call('/git/blobs', { encoding: 'base64', content })
+      tree.push({ path: prefix + p, mode: '100644', type: 'blob', sha })
+      files.set(p, sha)
     }
     const obj = await call('/git/trees', { base_tree: root, tree })
     const commit = await call('/git/commits', { message, parents: [base], tree: obj.sha })

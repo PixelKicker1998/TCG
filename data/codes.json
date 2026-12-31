@@ -11,5 +11,18 @@
     "start": "",
     "end": "",
     "codeHash": "7b353e0852b9eb49b7d37eda982b4403bf6d88f4abdad520f32aee5e0fb416aa"
+  },
+  {
+    "rewards": [
+      {
+        "type": "currency",
+        "quantity": 100000
+      }
+    ],
+    "enabled": true,
+    "id": "codes-eba4d864",
+    "start": "",
+    "end": "",
+    "codeHash": "d1dcc65c51554a29b3e58cf551787774897d38bc9f5dde997463c55106ec9827"
   }
 ]

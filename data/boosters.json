@@ -1,7 +1,7 @@
 [
   {
     "id": "boosters-c00ac110",
-    "name": "Vorklinik - Personalbooster",
+    "name": "Vorklinik",
     "special": false,
     "price": 200,
     "size": 2,
@@ -10,7 +10,8 @@
       "editions-4c24a7f3"
     ],
     "tags": [
-      "categories-3087c439"
+      "categories-3087c439",
+      "categories-522d9c38"
     ],
     "include": [],
     "exclude": [],

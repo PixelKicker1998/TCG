@@ -1,17 +1,17 @@
 {
   "schemaVersion": 2,
-  "contentVersion": 11,
-  "updatedAt": "2026-12-28T22:02:54.877Z",
+  "contentVersion": 12,
+  "updatedAt": "2026-12-31T22:12:19.634Z",
   "hashes": {
-    "cards": "0700640b5af67abf10884ffb752f685f17097e0b55432890995c639d1af98087",
-    "boosters": "f5417f905b5500a4654d6cfb43a5803d4c676f80d5ff94d157394fa7b61e31bf",
+    "cards": "dbd50409e1dad331cb84230547c9b4db08949a3621318558a68c525d7c0e93f3",
+    "boosters": "6b4cb582162e6d427e6590788d3a6aff868f00d221cba7902c01fa25ce594248",
     "editions": "e331c46086354ccb4f7f558c4c8f781b8f6fefd63674cadb6087be3662342b29",
-    "categories": "cbe0dbd6ed915beb97703e09d0911928b8d3e585cdefa7aa8c36766d56fc8753",
+    "categories": "7a3196e100443380cad16d6da8eb241837bacd6c6a3abaab8d8ad765603b62b3",
     "rarities": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "evolutions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "variants": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "events": "5bfb3c34ab5aa3f1602bcada2dca3bd572eddc1b7bc0b1441038705b7256b7e9",
-    "codes": "aba46e09d9acfbe71043314c1286f1db1d2d2c236cc5d09c3ddd6144bdb1ce40",
+    "codes": "fb66786a84042fe08ffd7b9e8aefac5b4df807fb0a095dc8d94b1cd052348e32",
     "achievements": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "economy": "50ab566deeedb323473c05973865473b14a3143308599a8b5fa390c955525594",
     "config": "40c5a517f22f0b04b48d9f9d0b5ae747f3129679954c9d3544badfe2ffca0f2e"

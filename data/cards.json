@@ -492,5 +492,81 @@
     "full": false,
     "transparent": false,
     "silhouette": ""
+  },
+  {
+    "id": "cards-be5c666e",
+    "name": "Interimsprothese",
+    "status": "published",
+    "collectionOrder": 27,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/0851c99cead4838fc97e0e3cd81f6fae.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-33c5e026-7",
+    "name": "Handstück",
+    "status": "published",
+    "collectionOrder": 28,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/b99db50de771cc6e559b3c7d029f7acb.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-924f2bc2-d",
+    "name": "Modellgussprothese",
+    "status": "published",
+    "collectionOrder": 29,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/49a0ab99e791e664133953dd4d135bf0.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-2af656f2-2",
+    "name": "Sekundenkleber",
+    "status": "published",
+    "collectionOrder": 30,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "rare",
+    "maximum": "legendary",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/55c3a23983b796e471b9c145c4c90632.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": "assets/55c3a23983b796e471b9c145c4c90632.dta"
   }
 ]

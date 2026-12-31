@@ -568,5 +568,24 @@
     "full": false,
     "transparent": false,
     "silhouette": "assets/55c3a23983b796e471b9c145c4c90632.dta"
+  },
+  {
+    "id": "cards-3957b505-3",
+    "name": "Trennmittel",
+    "status": "published",
+    "collectionOrder": 31,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/b78c5ebfcd60672220a6b274d6a76777.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
   }
 ]

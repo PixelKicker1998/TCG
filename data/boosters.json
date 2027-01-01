@@ -4,8 +4,8 @@
     "name": "Vorklinik",
     "special": false,
     "price": 200,
-    "size": 2,
-    "bonus": 0,
+    "size": 5,
+    "bonus": 20,
     "editions": [
       "editions-4c24a7f3"
     ],

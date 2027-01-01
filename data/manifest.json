@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "contentVersion": 14,
-  "updatedAt": "2027-01-01T12:00:01.172Z",
+  "contentVersion": 15,
+  "updatedAt": "2027-01-01T12:02:18.027Z",
   "hashes": {
     "cards": "7c30d0236a357ff89a6cf3a138c77a4e33cb4bb409edc4ea3732728f743663fd",
-    "boosters": "6b4cb582162e6d427e6590788d3a6aff868f00d221cba7902c01fa25ce594248",
+    "boosters": "8b8801b0d7ed85a64372cd158bc6f9f8fa9fb1e50eda105d2465e87e67bf9298",
     "editions": "e331c46086354ccb4f7f558c4c8f781b8f6fefd63674cadb6087be3662342b29",
     "categories": "7a3196e100443380cad16d6da8eb241837bacd6c6a3abaab8d8ad765603b62b3",
     "rarities": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

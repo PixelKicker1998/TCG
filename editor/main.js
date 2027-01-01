@@ -39,6 +39,7 @@ import {
   icon as I,
   logo,
   btn as B,
+  chancePanel,
   options,
   field,
   num,
@@ -259,7 +260,7 @@ function onboarding() {
 function gallery() {
   const c = d.cards[0] || { name: d.config.title, artwork: 'shared/sky.dta' }
   return (
-    '<section class="stack"><h2>Seltenheiten</h2><p>Lege die Grenzen pro Karte fest. Fünf gleiche Karten ergeben die nächste Stufe bis Legendary. Holographic gibt es nur in Spezialboostern und über Codes.</p><div class="cards ranks">' +
+    '<section class="stack"><h2>Seltenheiten</h2><p>Für jeden freien Platz wird zuerst die Stufe gezogen, danach ein passendes Motiv. Die Prozentwerte gelten, wenn alle fünf regulären Stufen verfügbar sind. Fünf gleiche Karten ergeben die nächste Stufe bis Legendary.</p><div class="cards ranks">' +
     tiers
       .map(
         (t) =>
@@ -270,6 +271,8 @@ function gallery() {
           '">' +
           t.name +
           '</b><small>' +
+          (t.weight ? t.weight + ' %' : 'Spezialbooster oder Code') +
+          ' · ' +
           num(t.points) +
           (t.points === 1 ? ' Punkt' : ' Punkte') +
           '</small></div>',
@@ -509,21 +512,14 @@ function preview() {
     true,
     x.artwork ? src : () => imageURL('shared/sky.dta'),
   )
-  const weights = allowed.reduce((n, t) => n + t.weight, 0)
   $('#auto').innerHTML =
     '<small>Rahmenvorschau</small>' +
     choicesGrid('previewTier', allowed, edit.preview) +
-    '<small>' +
+    '<small>Mögliche Stufen · ' +
     allowed
-      .map(
-        (t) =>
-          t.name +
-          ' ' +
-          (t.weight
-            ? ((100 * t.weight) / weights).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %'
-            : '· Spezialbooster oder Code'),
-      )
+      .map((t) => t.name + (t.weight ? '' : ' (Spezialbooster oder Code)'))
       .join(' · ') +
+    '</small><br><small>Die Grenzen legen fest, bei welchen Stufen dieses Motiv zur Auswahl steht. Die Chancen siehst du unter Booster → Simulieren.' +
     '</small><br><small>Im Ziehpool von ' +
     (d.boosters
       .filter((b) => pool({ ...d, cards: [x] }, b).length)
@@ -693,8 +689,12 @@ document.addEventListener('change', async (e) => {
   }
 })
 function simulation(id) {
+  const b = item(d.boosters, id)
   show(
     '<div class="stack"><h2>Booster simulieren</h2>' +
+      '<b>' + h(b.name) + '</b>' +
+      chancePanel(prepare(d, b)) +
+      '<small>Die Simulation startet jede Öffnung mit leerer Sammlung. Das Ergebnis zählt alle Karten einschließlich garantierter Plätze.</small>' +
       field('Anzahl', '<select id="n">' + options(['1000', '10000', '100000']) + '</select>') +
       B('run:' + id, 'Simulation starten', 'FlaskConical', 'primary') +
       '<div class="stack" id="result"></div></div>',

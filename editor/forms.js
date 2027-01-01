@@ -192,7 +192,7 @@ const hints = {
   stats: 'Je Zeile ein Name und ein Wert, etwa Stärke und 10.',
   obtainable: 'Ausgeschaltet bleibt die Karte für direkte Belohnungen wie Codes verfügbar.',
   packs: 'Fügt die Karte gezielt zum Inhalt dieser Booster hinzu.',
-  minimum: 'Niedrigste ziehbare Stufe. Wähle zweimal dieselbe Stufe für eine feste Seltenheit.',
+  minimum: 'Niedrigste ziehbare Stufe. Bei gleichen Grenzen kommt das Motiv nur für diese Stufe infrage.',
   maximum:
     'Höchste ziehbare Stufe. Holographic erscheint nur in Spezialboostern und über Codes. Für ein exklusives Motiv beide Grenzen auf Holographic setzen.',
   special:
@@ -212,11 +212,11 @@ const hints = {
   tags: 'Eine passende Kategorie genügt.',
   include: 'Ohne andere Filter bildet die Auswahl den gesamten Pool. Sonst ergänzt sie ihn.',
   exclude: 'Überschreibt auch ausdrücklich hinzugefügte Motive.',
-  guaranteed: 'Jedes gewählte Motiv belegt einen festen Platz und muss im Pool liegen.',
+  guaranteed: 'Jedes gewählte Motiv belegt einen festen Platz. Seine Stufe wird innerhalb seiner Grenzen gezogen. Ein festes Legendary ist hier garantiert.',
   price: 'Kosten in Spielwährung. Bei 0 ist der Kauf kostenlos.',
   size: 'Anzahl der Sammelkarten, einschließlich Garantien. Die Geldkarte kommt hinzu.',
   duplicates: 'Dasselbe Motiv darf mehrfach in einem Pack vorkommen.',
-  protection: 'Bevorzugt noch fehlende Motive, solange es welche gibt.',
+  protection: 'Bevorzugt fehlende Motive innerhalb der gezogenen Seltenheit.',
   type: 'Geschenke sind einmalig, Tagesboni erneuern sich um 0 Uhr UTC. Aufgaben brauchen ein Ziel.',
   booster: 'Beschränkt einen Rabatt auf dieses Pack.',
   discount: 'Prozentualer Preisnachlass bei einem Rabatt-Event.',

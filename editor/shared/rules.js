@@ -1,4 +1,4 @@
-import { tiers, tier, normalize } from './tiers.js'
+import { tiers, tier, regular, normalize } from './tiers.js'
 export const lists =
   'cards boosters editions categories rarities evolutions variants events codes achievements'.split(' ')
 export const keys = [...lists, 'economy', 'config']
@@ -67,7 +67,10 @@ export function prepare(d, b) {
     'Unmögliche Garantien: ' + b.name,
   )
   check(b.duplicates || eligible.length >= b.size, 'Zu wenige ziehbare Karten: ' + b.name)
-  const odds = new Map(eligible.map((c) => [c, range(c).filter((t) => t.weight)]))
+  const allowed = new Map(eligible.map((c) => [c, range(c).filter((t) => t.weight)]))
+  const groups = regular
+    .map((rank) => ({ rank, cards: eligible.filter((c) => allowed.get(c).includes(rank)) }))
+    .filter((group) => group.cards.length)
   const holo = eligible.filter((c) => c.maximum === 'holographic')
   if (b.special)
     check(
@@ -76,7 +79,9 @@ export function prepare(d, b) {
     )
   number(b.bonus)
   check(typeof b.special === 'boolean', 'Boosterart auswählen')
-  return { b, eligible, fixed, odds, holo }
+  const fixedHolo = b.special && fixed.find((c) => holo.includes(c))
+  const freeSlots = b.size - fixed.length - Number(b.special && !fixedHolo)
+  return { b, eligible, fixed, allowed, groups, holo, fixedHolo, freeSlots }
 }
 function pick(rows, w, rng) {
   let n = rng() * rows.reduce((s, x) => s + w(x), 0)
@@ -84,32 +89,68 @@ function pick(rows, w, rng) {
   return rows.at(-1)
 }
 export const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
-export function draw({ b, eligible, fixed, odds, holo }, owned = [], rng = random) {
-  const selected = fixed.slice()
-  function choose(pool) {
-    let opts = b.duplicates ? pool : pool.filter((c) => !selected.includes(c))
-    if (b.protection) {
-      const fresh = opts.filter(
-        (x) =>
-          !(owned instanceof Set ? owned.has(x.id) : owned.includes(x.id)) && !selected.includes(x),
-      )
-      if (fresh.length) opts = fresh
-    }
-    return opts[Math.floor(rng() * opts.length)]
+function candidates(b, cards, used, owned) {
+  const options = b.duplicates ? cards : cards.filter((c) => !used.has(c))
+  if (!b.protection) return options
+  const fresh = options.filter(
+    (c) => !used.has(c) && !(owned instanceof Set ? owned.has(c.id) : owned.includes(c.id)),
+  )
+  return fresh.length ? fresh : options
+}
+
+function availableGroups({ b, groups, holo }, used) {
+  const open = b.duplicates ? groups : groups.filter((g) => g.cards.some((c) => !used.has(c)))
+  if (open.length) return open
+  // A special pack can contain only Holographic cards, or exhaust all regular motifs.
+  check(b.special && holo.length, 'Keine passende Karte mehr verfügbar.')
+  return [{ rank: tier('holographic'), cards: holo }]
+}
+const weight = (group) => group.rank.weight || 1
+
+// Exact odds for the first free slot, including any preceding random Holographic slot.
+export function firstChances(plan, owned = []) {
+  const { b, fixed, fixedHolo, holo, freeSlots } = plan
+  if (!freeSlots) return []
+  const used = new Set(fixed)
+  const prior = b.special && !fixedHolo && !b.duplicates ? candidates(b, holo, used, owned) : [null]
+  const chances = new Map()
+  for (const card of prior) {
+    if (card) used.add(card)
+    const groups = availableGroups(plan, used)
+    const total = groups.reduce((sum, g) => sum + weight(g), 0)
+    for (const g of groups)
+      chances.set(g.rank, (chances.get(g.rank) || 0) + weight(g) / total / prior.length)
+    if (card) used.delete(card)
   }
+  return tiers.filter((t) => chances.has(t)).map((rank) => ({ rank, chance: chances.get(rank) }))
+}
+
+export function draw(plan, owned = [], rng = random) {
+  const { b, fixed, fixedHolo, allowed, holo } = plan
+  const used = new Set(fixed)
+  const result = []
+  function choose(cards) {
+    const options = candidates(b, cards, used, owned)
+    const c = options[Math.floor(rng() * options.length)]
+    used.add(c)
+    return c
+  }
+  const guaranteed = fixed.slice()
   if (b.special) {
-    // Move an eligible guarantee to slot one or draw that slot separately.
-    const i = selected.findIndex((c) => holo.includes(c))
-    selected.unshift(i < 0 ? choose(holo) : selected.splice(i, 1)[0])
+    const card = fixedHolo || choose(holo)
+    if (fixedHolo) guaranteed.splice(guaranteed.indexOf(fixedHolo), 1)
+    result.push({ cardId: card.id, variantId: 'holographic' })
   }
-  while (selected.length < b.size) selected.push(choose(eligible))
-  return selected.map((c, i) => ({
-    cardId: c.id,
-    variantId:
-      b.special && (i === 0 || !odds.get(c).length)
-        ? 'holographic'
-        : pick(odds.get(c), (r) => r.weight, rng).id,
-  }))
+  for (const c of guaranteed) {
+    const ranks = allowed.get(c)
+    const variantId = ranks.length ? pick(ranks, (r) => r.weight, rng).id : 'holographic'
+    result.push({ cardId: c.id, variantId })
+  }
+  while (result.length < b.size) {
+    const { rank, cards } = pick(availableGroups(plan, used), weight, rng)
+    result.push({ cardId: choose(cards).id, variantId: rank.id })
+  }
+  return result
 }
 export function validate(d) {
   const warnings = []

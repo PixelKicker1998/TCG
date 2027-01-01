@@ -385,8 +385,8 @@
     "status": "published",
     "collectionOrder": 21,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
-    "maximum": "uncommon",
+    "minimum": "epic",
+    "maximum": "epic",
     "categoryIds": [
       "categories-3087c439"
     ],
@@ -404,8 +404,8 @@
     "status": "published",
     "collectionOrder": 22,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
-    "maximum": "uncommon",
+    "minimum": "epic",
+    "maximum": "epic",
     "categoryIds": [
       "categories-3087c439"
     ],
@@ -423,8 +423,8 @@
     "status": "published",
     "collectionOrder": 23,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
-    "maximum": "rare",
+    "minimum": "legendary",
+    "maximum": "legendary",
     "categoryIds": [
       "categories-3087c439"
     ],
@@ -442,8 +442,8 @@
     "status": "published",
     "collectionOrder": 24,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
-    "maximum": "uncommon",
+    "minimum": "epic",
+    "maximum": "epic",
     "categoryIds": [
       "categories-3087c439"
     ],
@@ -461,8 +461,8 @@
     "status": "published",
     "collectionOrder": 25,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
-    "maximum": "uncommon",
+    "minimum": "epic",
+    "maximum": "epic",
     "categoryIds": [
       "categories-3087c439"
     ],
@@ -480,7 +480,7 @@
     "status": "published",
     "collectionOrder": 26,
     "editionId": "editions-4c24a7f3",
-    "minimum": "common",
+    "minimum": "legendary",
     "maximum": "legendary",
     "categoryIds": [
       "categories-3087c439"
@@ -556,8 +556,8 @@
     "status": "published",
     "collectionOrder": 30,
     "editionId": "editions-4c24a7f3",
-    "minimum": "rare",
-    "maximum": "legendary",
+    "minimum": "epic",
+    "maximum": "epic",
     "categoryIds": [
       "categories-522d9c38"
     ],
@@ -584,6 +584,158 @@
     "obtainable": true,
     "description": "",
     "artwork": "assets/b78c5ebfcd60672220a6b274d6a76777.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-edc6d3f6-6",
+    "name": "Artikulator",
+    "status": "published",
+    "collectionOrder": 32,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "rare",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/8551adf17d3cff1b434b4969baa7223d.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-b7516006-0",
+    "name": "Okklufolie",
+    "status": "published",
+    "collectionOrder": 33,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/d8605c453004e92af250f3d4c961d16f.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-bc34790b-1",
+    "name": "Schleifkörper",
+    "status": "published",
+    "collectionOrder": 34,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "common",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/cab2e9371435f662982413cdd046e288.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-381c3026-1",
+    "name": "Gipsspatel",
+    "status": "published",
+    "collectionOrder": 35,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "common",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/ede957684ed75b1387880dd77cdf3706.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-02eba9cd-4",
+    "name": "Bunsenbrenner",
+    "status": "published",
+    "collectionOrder": 36,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "uncommon",
+    "maximum": "uncommon",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/6e57b6239c3010db254d57a043c7a822.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-472b472b-3",
+    "name": "Gummmihammer",
+    "status": "published",
+    "collectionOrder": 37,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "common",
+    "maximum": "common",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/943d57d0b20d25d55ad04d0bcb10cd07.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-da96df9b-8",
+    "name": "Winkelstück",
+    "status": "published",
+    "collectionOrder": 38,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "epic",
+    "maximum": "epic",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/83a7e0d9fd2d7208448b1b3e6c9fd932.dta",
+    "full": false,
+    "transparent": false,
+    "silhouette": ""
+  },
+  {
+    "id": "cards-394b22ad-e",
+    "name": "Mundspiegel",
+    "status": "published",
+    "collectionOrder": 39,
+    "editionId": "editions-4c24a7f3",
+    "minimum": "uncommon",
+    "maximum": "rare",
+    "categoryIds": [
+      "categories-522d9c38"
+    ],
+    "stats": {},
+    "obtainable": true,
+    "description": "",
+    "artwork": "assets/5fb77df246329214dc2d6af1f9d2a466.dta",
     "full": false,
     "transparent": false,
     "silhouette": ""

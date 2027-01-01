@@ -24,5 +24,33 @@
     "start": "",
     "end": "",
     "codeHash": "d1dcc65c51554a29b3e58cf551787774897d38bc9f5dde997463c55106ec9827"
+  },
+  {
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 30,
+        "boosterId": "boosters-c00ac110"
+      }
+    ],
+    "enabled": true,
+    "id": "codes-cd2344c6",
+    "start": "",
+    "end": "",
+    "codeHash": "f00e0c49a6e3283d1023b76064d3104668370ce85f6cb6f81faa34afbddee2ee"
+  },
+  {
+    "rewards": [
+      {
+        "type": "booster",
+        "quantity": 30,
+        "boosterId": "boosters-c00ac110"
+      }
+    ],
+    "enabled": true,
+    "id": "codes-cd2344c6-1",
+    "start": "",
+    "end": "",
+    "codeHash": "d9b977ffe8be57ea2f9be01f79c29a21255253cf1243c080f087e62d13eedeed"
   }
 ]

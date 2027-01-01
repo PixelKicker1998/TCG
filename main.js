@@ -10,7 +10,7 @@ import { upgradePlan } from './shared/game.js'
 import { imageURL } from './shared/images.js'
 import { opening } from './shared/opening.js'
 import { installSfx, mute, sound } from './shared/sound.js'
-import { check, uid, item, coupon, range, active, prepare } from './shared/rules.js'
+import { check, uid, item, coupon, active, prepare } from './shared/rules.js'
 import {
   apply,
   initialize,
@@ -56,6 +56,7 @@ import { frame } from './shared/frames.js'
 import { trade } from './trade.js'
 import { bannerActive, bannerHTML, timer } from './shared/banners.js'
 import { reduced } from './shared/opening.js'
+const appBuild = '6edee6206c'
 const routes = {
   start: ['Start', 'House'],
   booster: ['Booster', 'Layers'],
@@ -171,6 +172,7 @@ function render() {
     }[route]() +
     '</main>'
   if (route === 'album') filter()
+  if (route === 'optionen') checkVersions()
 }
 function tile(c, showCount = true) {
   const mine = copies(s, c.id),
@@ -423,7 +425,7 @@ function shop() {
           (b.bonus ? ' · +' + num(b.bonus) + ' ' + h(d.economy.name) : '') +
           '</p>' +
           timer(d, b) +
-          B('odds:' + b.id, 'Inhalt & Chancen', 'CircleHelp', 'link') +
+          B('odds:' + b.id, 'Ziehchancen', 'CircleHelp', 'link') +
           B('open:' + b.id, 'Öffnen (' + n + ')', 'Layers', 'primary', n ? '' : 'disabled') +
           (n > 1
             ? B('confirmAll:' + b.id, 'Alle ' + num(n) + ' dieses Typs öffnen', 'Package', 'link')
@@ -446,33 +448,59 @@ function shop() {
 }
 function odds(b) {
   const plan = prepare(d, b)
-  const list = plan.eligible
-  show(`<div class="stack"><h2>${h(b.name)}</h2>${timer(d, b)}<p>${h(b.description)}</p>
+  show(`<div class="stack"><h2>Ziehchancen</h2>
     ${chancePanel(plan, new Set(s.cards.map((c) => c.cardId)))}
-    <p>${b.bonus ? 'Zusätzlich ' + num(b.bonus) + ' ' + h(d.economy.name) + '. ' : ''}
-    ${b.protection ? 'Innerhalb der gezogenen Stufe werden neue Motive bevorzugt. ' : ''}${b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.'}</p>
-    ${b.guaranteed.map((id) => 'Garantiert · ' + name(id)).join('<br>')}
-    <b>${list.length} Motive im Pool · mögliche Stufen</b>
-    ${list
-      .map((c) => {
-        const rs = range(c).filter((r) => r.weight || b.special)
-        return (
-          '<div><b>' +
-          name(c.id) +
-          '</b><div class="row">' +
-          rs
-            .map((r) => '<small style="color:' + r.color + '">' + r.name + '</small>')
-            .join('') +
-          '</div></div>'
-        )
-      })
-      .join('')}</div>`)
+  </div>`)
 }
 function revealFace(c) {
   if (!c.bonus) return face(d, card(c.cardId), c.variantId)
   return `<div class="card framed money full" style="--rare:#ffd064">${frame('legendary')}<div>${coin()}</div><strong>+${num(c.bonus)}</strong><span>${h(d.economy.name)}</span></div>`
 }
 const revealName = (c) => (c.bonus ? 'Geldbonus' : h(tier(c.variantId).name))
+function rewardView(before, entry) {
+  // Show only committed gains, including streak and achievement bonuses triggered by this claim.
+  const prizes = []
+  if (entry.delta > 0) {
+    prizes.push({
+      art: revealFace({ bonus: entry.delta }),
+      label: '+' + num(entry.delta) + ' ' + h(d.economy.name),
+    })
+  }
+  for (const pack of d.boosters) {
+    const n = (s.packs[pack.id] || 0) - (before.packs[pack.id] || 0)
+    if (!n) continue
+    prizes.push({
+      art: `<div class="prizePack"><img src="${imageURL(pack.artwork || 'shared/foil.dta')}" alt=""></div>`,
+      label: num(n) + ' × ' + h(pack.name),
+    })
+  }
+  // Claims only append new copies to the inventory.
+  const groups = new Map()
+  for (const c of s.cards.slice(before.cards.length)) {
+    const id = c.cardId + ':' + c.variantId
+    if (!groups.has(id)) groups.set(id, { ...c, quantity: 0 })
+    groups.get(id).quantity++
+  }
+  for (const c of groups.values()) {
+    prizes.push({
+      art: revealFace(c),
+      label: num(c.quantity) + ' × ' + h(card(c.cardId).name) + ' · ' + revealName(c),
+    })
+  }
+  const daily = entry.type === 'daily'
+  const subtitle = daily ? 'Sammelserie · Tag ' + num(s.streak) : h(item(d.events, entry.key).name)
+  sound('reward')
+  show(`<div class="rewardSheet">
+    <div class="prizeSeal" aria-hidden="true">${I('Gift', 28)}</div>
+    <h2>${daily ? 'Tagesgeschenk' : 'Eventbelohnung'}</h2>
+    <p>${subtitle}</p>
+    <div class="prizes">${prizes.map((p, i) => `
+      <div class="prize" style="--delay:${140 + Math.min(i, 6) * 90}ms">
+        ${p.art}<b>${p.label}</b>
+      </div>`).join('')}</div>
+    ${B('close', 'Fertig', 'Check', 'primary')}
+  </div>`, prizes.length > 2 ? 'rewardDialog wide' : 'rewardDialog')
+}
 function batchResults(entry, title) {
   const groups = new Map()
   for (const card of entry.cards) {
@@ -967,14 +995,52 @@ function settings() {
     ) +
     B('save', 'Speichern', 'Save', 'primary') +
     '</div><div class="panel stack"><h2>Spielstand</h2><p>Deine Sammlung ist an dieses Browserprofil gebunden. Beim Löschen der Websitedaten geht der Spielstand verloren.</p>' +
-    '<small>Katalog v' +
-    catalog.version +
-    ' · ' +
-    (navigator.onLine ? 'Online' : 'Offline') +
-    '</small>' +
+    `<div class="versions" aria-live="polite">
+      <small>App-Version ${appBuild} · <span id="appStatus"></span></small>
+      <small>Katalog v${catalog.version} · <span id="catalogStatus"></span></small>
+    </div>` +
     B('refresh', 'Aktualisieren', 'RefreshCw') +
     '</div></div>'
   )
+}
+let versionCheck
+function checkVersions() {
+  const app = $('#appStatus'),
+    content = $('#catalogStatus')
+  if (!app || !content) return
+  versionCheck?.abort()
+  const controller = new AbortController()
+  versionCheck = controller
+  if (!navigator.onLine) {
+    app.textContent = content.textContent = 'Offline · Stand unbekannt'
+    app.className = content.className = ''
+    return
+  }
+  async function compare(el, path, key, current, valid) {
+    el.textContent = 'Prüfe …'
+    el.className = ''
+    const stop = setTimeout(() => controller.abort(), 8000)
+    try {
+      const response = await fetch(path, { cache: 'no-store', signal: controller.signal })
+      if (!response.ok) throw Error()
+      const remote = (await response.json())[key]
+      if (!valid(remote)) throw Error()
+      if (controller !== versionCheck) return
+      const same = remote === current
+      el.className = same ? 'good' : 'gold'
+      el.textContent = same
+        ? 'Aktuell'
+        : typeof remote === 'number' && remote < current
+          ? 'Lokaler Stand neuer'
+          : 'Update verfügbar'
+    } catch {
+      if (controller === versionCheck) el.textContent = 'Prüfung nicht möglich'
+    } finally {
+      clearTimeout(stop)
+    }
+  }
+  compare(app, './app-version.json', 'build', appBuild, (v) => typeof v === 'string' && /^[a-f0-9]{10}$/.test(v))
+  compare(content, './data/manifest.json', 'contentVersion', catalog.version, Number.isSafeInteger)
 }
 async function run(action) {
   check(!busy, 'Vorgang läuft.')
@@ -1191,11 +1257,16 @@ async function click(act, el) {
   }
 
   if (type === 'refresh') return refreshPlayer()
-  if (['daily', 'event', 'recycle'].includes(type)) {
-    let e = await run({ type, key })
+  if (type === 'daily' || type === 'event') {
+    const before = s
+    const entry = await run({ type, key })
+    return rewardView(before, entry)
+  }
+  if (type === 'recycle') {
+    const e = await run({ type, key })
     sound('reward')
-    if (type === 'recycle') details(x.cardId)
-    toast(type === 'recycle' ? 'Verkauft · +' + e.delta : 'Belohnung abgeholt')
+    details(x.cardId)
+    toast('Verkauft · +' + e.delta)
   }
 }
 function navigate() {
@@ -1229,7 +1300,8 @@ async function start() {
   }
   window.onhashchange = navigate
   window.ononline = window.onoffline = () => {
-    if (!modal.open && route !== 'optionen') render()
+    if (route === 'optionen') return checkVersions()
+    if (!modal.open) render()
   }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'lobby') $('button[data-act="tradeUI:join"]').click()
@@ -1271,9 +1343,11 @@ async function start() {
   }
   setInterval(tick, 1000)
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && route === 'optionen') checkVersions()
     if (!document.hidden) tick()
   })
   setInterval(() => {
+    if (!document.hidden && route === 'optionen') checkVersions()
     if (!modal.open && ['start', 'events', 'booster'].includes(route)) render()
   }, 60000)
 }

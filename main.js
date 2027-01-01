@@ -10,7 +10,7 @@ import { upgradePlan } from './shared/game.js'
 import { imageURL } from './shared/images.js'
 import { opening } from './shared/opening.js'
 import { installSfx, mute, sound } from './shared/sound.js'
-import { check, uid, item, coupon, range, active, pool } from './shared/rules.js'
+import { check, uid, item, coupon, range, active, prepare } from './shared/rules.js'
 import {
   apply,
   initialize,
@@ -45,6 +45,7 @@ import {
   hook,
   face,
   numberLabel,
+  chancePanel,
   fail,
 } from './shared/ui.js'
 import { visibleCards, categoriesFor, playable } from './shared/catalog.js'
@@ -444,36 +445,24 @@ function shop() {
   )
 }
 function odds(b) {
-  const list = pool(d, b)
+  const plan = prepare(d, b)
+  const list = plan.eligible
   show(`<div class="stack"><h2>${h(b.name)}</h2>${timer(d, b)}<p>${h(b.description)}</p>
-    <b>${list.length} mögliche Motive</b>
-    <p>${b.special ? 'Mindestens eine Holographic ist garantiert. ' : ''}${b.bonus ? 'Zusätzlich ' + num(b.bonus) + ' ' + h(d.economy.name) + '. ' : ''}
-    ${b.protection ? 'Neue Karten werden bevorzugt. ' : ''}${b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.'}</p>
+    ${chancePanel(plan, new Set(s.cards.map((c) => c.cardId)))}
+    <p>${b.bonus ? 'Zusätzlich ' + num(b.bonus) + ' ' + h(d.economy.name) + '. ' : ''}
+    ${b.protection ? 'Innerhalb der gezogenen Stufe werden neue Motive bevorzugt. ' : ''}${b.duplicates ? 'Mehrfachziehungen möglich.' : 'Keine Mehrfachziehungen.'}</p>
     ${b.guaranteed.map((id) => 'Garantiert · ' + name(id)).join('<br>')}
-    <small>Chancen je Motiv für reguläre Plätze</small>
+    <b>${list.length} Motive im Pool · mögliche Stufen</b>
     ${list
       .map((c) => {
-        const rs = range(c).filter((r) => r.weight),
-          total = rs.reduce((n, r) => n + r.weight, 0)
+        const rs = range(c).filter((r) => r.weight || b.special)
         return (
           '<div><b>' +
           name(c.id) +
           '</b><div class="row">' +
           rs
-            .map(
-              (r) =>
-                '<small style="color:' +
-                r.color +
-                '">' +
-                r.name +
-                ' ' +
-                ((100 * r.weight) / total).toLocaleString('de-DE', { maximumFractionDigits: 2 }) +
-                ' %</small>',
-            )
+            .map((r) => '<small style="color:' + r.color + '">' + r.name + '</small>')
             .join('') +
-          (b.special && c.maximum === 'holographic'
-            ? '<small>Holographic' + (rs.length ? ' möglich' : ' 100 %') + '</small>'
-            : '') +
           '</div></div>'
         )
       })

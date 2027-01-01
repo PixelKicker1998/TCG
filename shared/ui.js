@@ -2,7 +2,7 @@ import { imageURL } from './images.js'
 import { icons } from './icons.js'
 import { tier } from './tiers.js'
 import { frame } from './frames.js'
-import { validPath } from './rules.js'
+import { validPath, firstChances } from './rules.js'
 export const $ = (s) => document.querySelector(s)
 export const esc = (x) =>
   String(x ?? '')
@@ -47,6 +47,24 @@ export const options = (rows, sel, empty = '') =>
   rows.map((x) => (typeof x === 'string' ? opt(x, x, sel) : opt(x.id, x.name || x.id, sel))).join('')
 export const field = (title, html) => '<label>' + esc(title) + html + '</label>'
 export const num = (n) => n.toLocaleString('de-DE')
+export function chancePanel(plan, owned) {
+  const { b, freeSlots } = plan
+  const chances = firstChances(plan, owned)
+  const guarantees = [
+    b.special ? 'Mindestens eine Holographic ist garantiert.' : '',
+    b.guaranteed.length ? 'Garantierte Motive belegen feste Plätze.' : '',
+  ].filter(Boolean).join(' ')
+  const label = freeSlots > 1 && !b.duplicates ? 'Erster freier Platz' : 'Pro freiem Platz'
+  return `<section class="panel stack">
+    ${guarantees ? '<p>' + guarantees + '</p>' : ''}
+    ${freeSlots ? `<b>${label}</b>
+    ${chances.map(({ rank, chance }) =>
+      `<div class="spread"><span style="color:${rank.color}">${rank.name}</span><b>${chance.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 2 })}</b></div>`
+    ).join('')}
+    <small>Zuerst fällt die Seltenheit, dann eines der passenden Motive. Fehlende Stufen verteilen ihr Gewicht anteilig auf die übrigen.${!b.duplicates && freeSlots > 1 ? ' Bereits gezogene Motive fallen weg. Dadurch können sich die Chancen je Platz ändern.' : ''}</small>`
+    : '<b>Alle Plätze sind durch Garantien belegt.</b>'}
+  </section>`
+}
 export const date = (t) => new Date(t).toLocaleDateString('de-DE')
 export const modal = $('dialog')
 export function show(html, cls = '') {

@@ -104,7 +104,7 @@ const multi = {
   guaranteed: 'cards',
 }
 const choices = {
-  status: { published: 'Veröffentlicht', draft: 'Entwurf', archived: 'Archiviert' },
+  status: { published: 'Aktiv', draft: 'Entwurf', archived: 'Archiviert' },
   type: {
     gift: 'Geschenk / Jubiläum',
     daily: 'Täglich',
@@ -141,7 +141,7 @@ export function blank(k, d) {
     order: common.order,
     ...{
       cards: {
-        status: 'draft',
+        status: 'published',
         minimum: 'common',
         maximum: 'legendary',
         categoryIds: [],
@@ -181,7 +181,7 @@ const hints = {
   name: 'Dieser Name erscheint im Spiel.',
   description: 'Kurzer Text für die Detailansicht.',
   status:
-    'Entwürfe bleiben im Studio. Archivierte Karten sind nur für Besitzer als Legacy sichtbar. Ziehungen, Tausch und Belohnungen für diese Karte pausieren.',
+    'Aktive Karten kommen beim nächsten Veröffentlichen ins Spiel. Entwürfe bleiben im Studio. Archivierte Karten sind nur für Besitzer als Legacy sichtbar.',
   editionId: 'Bestimmt das Album, in dem das Motiv erscheint.',
   collectionOrder: 'Nummer und Reihenfolge im Album.',
   artwork: 'Bild aus der Galerie wählen oder eine neue Datei importieren.',

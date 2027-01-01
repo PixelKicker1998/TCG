@@ -220,7 +220,7 @@ function render() {
 }
 const milestones = [
   ['editions', 'Edition', 'Lege die erste Sammlung an.'],
-  ['cards', 'Karte', 'Lade ein Motiv hoch und wähle den Status „Veröffentlicht“.'],
+  ['cards', 'Karte', 'Lade ein Motiv hoch. Neue Karten starten mit dem Status „Aktiv“.'],
   ['boosters', 'Booster', 'Wähle die Karten für dein erstes Pack.'],
 ]
 function nextStep() {
@@ -428,7 +428,8 @@ function editor(k, id, duplicate = false, seed = {}) {
       x.id = 'cards-' + uid().slice(0, 10)
       x.name += ' · Kopie'
       x.collectionOrder = d.cards.length + 1
-      x.status = 'draft'
+      x.status = 'published'
+      delete x.previousStatus
     }
   }
   edit = { k, x, fresh }

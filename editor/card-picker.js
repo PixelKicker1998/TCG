@@ -5,6 +5,8 @@ const fold = (value) =>
 const button = (action, text, attr = '') =>
   `<button type="button" data-find="${action}" ${attr}>${text}</button>`
 const pageSize = 24
+// Only the catalog survives a redraw. Booster and reward pickers stay independent.
+const catalogFilter = {}
 // Keep the stored selection separate from the filtered, paginated results.
 export function cardPicker(k, selected = [], allowHolo = true) {
   const single = k === 'cardId',
@@ -66,10 +68,12 @@ export function connectPickers(root, d, src, onSelect) {
       visible[group] = new Set(groups[group].map((x) => x.id))
     }
     function filters(rebuild = true) {
+      if (catalog) catalogFilter.active = active
       for (const group of Object.keys(groups)) {
         const tab = find(group),
           total = groups[group].length,
           n = visible[group].size
+        if (catalog) catalogFilter[group] = n === total ? null : new Set(visible[group])
         tab.textContent = names[group] + (total === n ? '' : ' · ' + n + '/' + total)
         tab.classList.toggle('filtered', total !== n)
         tab.setAttribute('aria-expanded', String(active === group))
@@ -103,6 +107,7 @@ export function connectPickers(root, d, src, onSelect) {
         matches.length + ' von ' + cards.length + ' Karten'
       el.querySelector('.findEmpty').hidden = matches.length > 0
       if (catalog) {
+        catalogFilter.query = query.value
         const ids = new Set(matches.map((c) => c.id))
         for (const row of list) row.hidden = !ids.has(row.dataset.card)
         return
@@ -138,11 +143,14 @@ export function connectPickers(root, d, src, onSelect) {
       }
       result.scrollTop = top
     }
-    function reset() {
-      active = ''
+    function reset(saved = {}) {
+      active = groups[saved.active]?.length ? saved.active : ''
       onlyPicked = false
-      query.value = ''
-      for (const g of Object.keys(groups)) all(g)
+      query.value = saved.query || ''
+      for (const g of Object.keys(groups)) {
+        all(g)
+        if (saved[g]) visible[g] = new Set([...visible[g]].filter((id) => saved[g].has(id)))
+      }
       filters()
       paint()
     }
@@ -198,6 +206,6 @@ export function connectPickers(root, d, src, onSelect) {
       filters(false)
       paint()
     }
-    reset()
+    reset(catalog ? catalogFilter : undefined)
   }
 }

@@ -1,6 +1,6 @@
 const path = new URL(self.registration.scope).pathname,
   prefix = 'shell-' + encodeURIComponent(path) + ':',
-  shell = prefix + 'fd5012f3354c',
+  shell = prefix + '91ced285d84d',
   media = 'media-v2-' + path
 self.addEventListener('message', (e) => {
   if (e.data === 'activate-update') e.waitUntil(self.skipWaiting())
